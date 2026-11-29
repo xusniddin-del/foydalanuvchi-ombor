@@ -116,6 +116,7 @@ function createGas(opts = {}) {
       getFolderById: () => ctx.DriveApp.createFolder()
     },
     ScriptApp: { getService: () => ({ getUrl: () => 'https://script.google.com/macros/s/TEST/exec' }), getProjectTriggers: () => [], deleteTrigger: () => {}, newTrigger: () => { const t = { timeBased: () => t, everyDays: () => t, everyMinutes: () => t, everyHours: () => t, atHour: () => t, inTimezone: () => t, create: () => t }; return t; } },
+    HtmlService: { createHtmlOutput: (s) => ({ content: s }) },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: (s) => ({ content: s, setMimeType() { return this; } }) },
     Date, JSON, Math, Object, Array, String, Number, isNaN, isFinite, parseInt, Error, RegExp
   };
@@ -124,7 +125,7 @@ function createGas(opts = {}) {
   const call = (body) => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify(body) } }).content);
   let upd = 1000;
   /** Telegramdan kelgan yangilanishni taqlid qilish */
-  const tg = (update, key) => JSON.parse(ctx.doPost({ parameter: { tg: key || props.get('TG_HOOK') }, postData: { contents: JSON.stringify({ update_id: ++upd, ...update }) } }).content);
+  const tg = (update, key) => { const r = ctx.doPost({ parameter: { tg: key || props.get('TG_HOOK') }, postData: { contents: JSON.stringify({ update_id: ++upd, ...update }) } }).content; return r === 'ok' ? { ok: true } : JSON.parse(r); };
   const tgMsg = (chatId, text, extra) => tg({ message: { message_id: upd, chat: { id: chatId, type: 'private' }, from: { id: chatId }, text, ...(extra || {}) } });
   const tgContact = (chatId, phone, ownerId) => tg({ message: { message_id: upd, chat: { id: chatId, type: 'private' }, from: { id: chatId }, contact: { phone_number: phone, user_id: ownerId === undefined ? chatId : ownerId } } });
   const post = (body) => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify(body) } }).content);
