@@ -56,55 +56,6 @@
     .mbar .icon-btn { background: rgba(255,255,255,.1); color: #fff; }
   }
 
-  /* xabar yuborish */
-  .snd { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; align-items: start; }
-  @media (max-width: 1050px) { .snd { grid-template-columns: 1fr; } }
-  .kinds { display: flex; gap: 8px; flex-wrap: wrap; }
-  .kinds button { height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); color: var(--ink-2); font-weight: 600; font-size: 14px; cursor: pointer; }
-  .kinds button[aria-pressed="true"] { background: linear-gradient(135deg, #4C8DFF, #79B0FF); color: #fff; border-color: transparent; }
-  .tpls { display: flex; gap: 6px; flex-wrap: wrap; }
-  .tpls button { font-size: 12.5px; padding: 5px 11px; border-radius: 999px; border: 1px dashed rgba(255,255,255,.2); background: none; color: var(--muted); cursor: pointer; }
-  .tpls button:hover { color: #fff; border-color: rgba(255,255,255,.4); }
-  .chs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-  @media (max-width: 640px) { .chs { grid-template-columns: 1fr; } }
-  .chs label { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 16px; border: 1.5px solid rgba(255,255,255,.1); background: rgba(255,255,255,.03); cursor: pointer; transition: border-color .15s, background .15s; }
-  .chs label:has(input:checked) { border-color: #4C8DFF; background: rgba(76,141,255,.12); }
-  .chs label.off { opacity: .55; cursor: not-allowed; }
-  .chs input { position: absolute; top: 14px; right: 14px; width: 18px; height: 18px; accent-color: #4C8DFF; }
-  .chs b { font-size: 15px; display: flex; align-items: center; gap: 8px; }
-  .chs small { color: var(--muted); font-size: 12.5px; line-height: 1.4; }
-  .chs .ic { width: 20px; height: 20px; }
-  .smsprev { border-radius: 16px; background: #0E1A33; border: 1px solid rgba(255,255,255,.08); padding: 14px; font-size: 14px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
-  .smsprev .bub { display: inline-block; max-width: 100%; background: #2B6BE6; color: #fff; padding: 10px 14px; border-radius: 18px 18px 4px 18px; }
-  .meta { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); }
-  .chips2 { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chips2 span { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; border-radius: 999px; background: rgba(76,141,255,.16); font-size: 13px; }
-  .chips2 button { border: 0; background: rgba(255,255,255,.12); color: #fff; width: 20px; height: 20px; border-radius: 50%; cursor: pointer; line-height: 1; }
-  .sug { border-radius: 12px; border: 1px solid rgba(255,255,255,.1); overflow: hidden; }
-  .sug button { display: flex; width: 100%; justify-content: space-between; gap: 10px; padding: 9px 12px; background: none; border: 0; border-top: 1px solid rgba(255,255,255,.06); color: var(--ink); cursor: pointer; text-align: left; font-size: 14px; }
-  .sug button:first-child { border-top: 0; }
-  .sug button:hover { background: rgba(255,255,255,.05); }
-  .hist { display: flex; flex-direction: column; gap: 10px; }
-  .hi { border-radius: 16px; padding: 14px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.07); display: flex; flex-direction: column; gap: 6px; }
-  .hi p { margin: 0; font-size: 14px; color: var(--ink-2); white-space: pre-wrap; word-break: break-word; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-  .hi .top { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
-  /* avto-sms */
-  .dev { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
-  .dev .ph { width: 54px; height: 54px; border-radius: 16px; display: grid; place-items: center; background: linear-gradient(135deg, #2A5BD7, #4C8DFF); }
-  .dev .ph .ic { width: 26px; height: 26px; color: #fff; }
-  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
-  .steps3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-  @media (max-width: 900px) { .steps3 { grid-template-columns: 1fr; } }
-  .steps3 > div { border-radius: 18px; padding: 16px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 8px; }
-  .steps3 .n { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: linear-gradient(135deg, #4C8DFF, #79B0FF); color: #fff; }
-  .qr { background: #fff; border-radius: 14px; padding: 8px; width: 150px; height: 150px; }
-  .qr svg { width: 100%; height: 100%; display: block; }
-  .bigcode { font: 800 clamp(40px, 7vw, 60px)/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .18em; text-align: center; padding: 18px; border-radius: 18px; background: rgba(76,141,255,.12); border: 1px solid rgba(76,141,255,.35); color: #fff; }
-  .safe { border-radius: 18px; padding: 16px 18px; background: rgba(34,197,94,.07); border: 1px solid rgba(34,197,94,.25); }
-  .safe ul { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 14px; color: var(--ink-2); }
-  .safe li::before { content: '✓'; color: #4ADE80; font-weight: 800; margin-right: 8px; }
-  .st-queued, .st-sending { color: #FDBA74; } .st-sent { color: #93C5FD; } .st-delivered { color: #4ADE80; } .st-failed { color: #FCA5A5; } .st-cancelled { color: var(--muted); }
-
   /* bosh panel */
   .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 18px; }
   .kpi { position: relative; overflow: hidden; border-radius: 22px; padding: 18px 20px; color: #fff; display: flex; flex-direction: column; gap: 4px; min-height: 132px; box-shadow: 0 16px 40px rgba(0,0,0,.28); }
@@ -223,8 +174,8 @@
 
   // ================= QOBIQ =================
   const NAV = [['panel', 'Bosh panel', 'chart'], ['oquvchilar', "O'quvchilar", 'users'], ['tolovlar', "To'lovlar", 'card'], ['kurslar', 'Kurslar va darslar', 'book'],
-    ['dokon', "Do'kon", 'shop'], ['buyurtmalar', 'Buyurtmalar', 'box'], ['coinlar', 'Coinlar tarixi', 'coin'], ['arizalar', 'Sardor arizalari', 'users'], ['donatlar', 'Donatlar', 'coin'], ['takliflar', 'Takliflar (promokod)', 'star'], ['xabar', 'Xabar yuborish', 'tg'], ['sms', 'Avto-SMS', 'phone'], ['tariflar', 'Tariflar', 'star'], ['sozlamalar', 'Sozlamalar', 'settings']];
-  const GRP = { 0: 'Asosiy', 3: "Ta'lim va do'kon", 7: 'Jamoa', 10: 'Aloqa', 12: 'Sozlash' };
+    ['dokon', "Do'kon", 'shop'], ['buyurtmalar', 'Buyurtmalar', 'box'], ['coinlar', 'Coinlar tarixi', 'coin'], ['arizalar', 'Sardor arizalari', 'users'], ['donatlar', 'Donatlar', 'coin'], ['takliflar', 'Takliflar (promokod)', 'star'], ['xabar', 'Telegram xabar', 'tg'], ['tariflar', 'Tariflar', 'star'], ['sozlamalar', 'Sozlamalar', 'settings']];
+  const GRP = { 0: 'Asosiy', 3: "Ta'lim va do'kon", 7: 'Jamoa', 10: 'Sozlash' };
   function shell() {
     root.innerHTML = `<div class="mbar"><button class="icon-btn" id="mb" aria-label="Menyu">${icon('menu')}</button><b>Vector Admin</b></div>
       <div class="app"><aside class="side" id="side"><a class="logo" href="index.html" target="_blank"><img src="assets/img/vector-logo.png" alt=""><span>VECTOR</span></a>
@@ -236,7 +187,7 @@
     document.getElementById('out').onclick = async e => { e.preventDefault(); try { await call('logout', { token: VX.adminToken() }); } catch (_) {} VX.setAdminToken(null); loginScreen(); };
     window.onhashchange = go; go();
   }
-  const pages = { panel: pPanel, oquvchilar: pUsers, tolovlar: pPayments, kurslar: pCourses, dokon: pProducts, buyurtmalar: pOrders, coinlar: pCoinLog, arizalar: pApps, donatlar: pDonations, takliflar: pRefs, xabar: pSend, sms: pSms, tariflar: pPlans, sozlamalar: pSettings };
+  const pages = { panel: pPanel, oquvchilar: pUsers, tolovlar: pPayments, kurslar: pCourses, dokon: pProducts, buyurtmalar: pOrders, coinlar: pCoinLog, arizalar: pApps, donatlar: pDonations, takliflar: pRefs, xabar: pBroadcast, tariflar: pPlans, sozlamalar: pSettings };
   async function go(silent) {
     const name = (location.hash.slice(1) || 'panel').split('/')[0], fn = pages[name] || pPanel;
     if (silent === true) {
@@ -569,194 +520,30 @@
   }
 
   // ================= TELEGRAM XABAR =================
-  // ================= XABAR YUBORISH: Telegram + kabinet + SMS =================
-  const KINDS = { yangilik: ['📢', 'Yangilik'], eslatma: ['⏰', 'Eslatma'], tolov: ['💳', "To'lov"] };
-  const TPL = {
-    yangilik: [['Yangi kurs', "Yangi kurs qo'shildi! Kabinetga kirib, birinchi darsni bepul ko'ring."], ['Jonli dars', "Bugun soat 18:00 da jonli dars bo'ladi. Kechikmang!"]],
-    eslatma: [['Darsni davom ettiring', "Bir necha kundan beri dars ko'rmadingiz. Bugun 1 ta dars ko'ring — natija shundan boshlanadi!"], ['Obuna tugayapti', "Obunangiz tez orada tugaydi. Darslar to'xtab qolmasligi uchun uni uzaytiring."]],
-    tolov: [["To'lov eslatmasi", "Obuna uchun to'lov muddati keldi. Kabinet → Premium bo'limidan to'lashingiz mumkin."], ["To'lov qabul qilindi", "To'lovingiz qabul qilindi. Rahmat! Barcha darslar ochiq."]]
-  };
-  const TO = [['all', "Barcha o'quvchilar"], ['active', 'Obunasi faol'], ['inactive', "Obunasi yo'q"], ['expiring', 'Obunasi 3 kunda tugaydi'], ['pending', "To'lovi kutilayotgan"], ['users', "Tanlangan o'quvchilar"]];
-  /** Server bilan bir xil: SMS'da lotin harflari, boshida «Vector», oxirida sayt */
-  function smsText(title, text) {
-    const site = (VX.cachedPublic() && VX.cachedPublic().settings && VX.cachedPublic().settings.site_url || 'https://vectortalim.uz/').replace(/^https?:\/\//, '').replace(/\/+$/, '');
-    let body = ((title ? title + ': ' : '') + String(text).replace(/\s+/g, ' ').trim()).replace(/[ʻʼ‘’`´]/g, "'").replace(/[“”«»]/g, '"').replace(/[–—]/g, '-');
-    const tail = ' ' + site, max = 300 - 8 - tail.length;
-    if (body.length > max) body = body.slice(0, max - 1).replace(/\s+\S*$/, '') + '…';
-    return 'Vector: ' + body + tail;
-  }
-  function smsParts(t) {
-    const gsm = /^[A-Za-z0-9 \n\r@£$¥èéùìòÇØøÅå_ΦΓΛΩΠΨΣΘΞÆæßÉ!"#¤%&'()*+,\-./:;<=>?¡ÄÖÑÜ§¿äöñüà^{}\\[~\]|€]*$/.test(t);
-    const len = t.length, one = gsm ? 160 : 70, many = gsm ? 153 : 67;
-    return { len, parts: len <= one ? 1 : Math.ceil(len / many), gsm };
-  }
-
-  async function pSend() {
-    const [s, sm] = await Promise.all([call('a.stats'), call('a.sms').catch(() => null)]);
-    counts(s);
-    const dev = sm && sm.device, st = { kind: 'yangilik', to: 'all', picked: new Map() };
-    content.innerHTML = head('Xabar yuborish', "Bir bosishda uchala joyga: Telegram bot, o'quvchi kabineti va telefoningizdan SMS") + `
-      <div class="snd">
-        <form class="card pad stack" id="sf">
-          <div class="field"><span>Turi</span><div class="kinds" id="kinds">${Object.entries(KINDS).map(([k, [e, t]]) => `<button type="button" data-k="${k}" aria-pressed="${k === st.kind}">${e} ${t}</button>`).join('')}</div></div>
-          <div class="tpls" id="tpls"></div>
-          <label class="field"><span>Kimga</span><select class="select" name="to" id="to">${TO.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>
-          <div class="stack" id="pick" hidden><input class="input" id="uq" placeholder="Ism yoki telefon bo'yicha qidiring…" autocomplete="off"><div class="sug" id="sug" hidden></div><div class="chips2" id="chips"></div></div>
-          <label class="field"><span>Sarlavha <span class="muted">(ixtiyoriy)</span></span><input class="input" name="title" maxlength="120" placeholder="Masalan: Yangi kurs"></label>
-          <label class="field"><span>Xabar matni</span><textarea class="textarea" name="text" rows="6" maxlength="3500" placeholder="Masalan: Yangi «Python» kursi qo'shildi! Kabinetga kiring va birinchi darsni ko'ring." required></textarea></label>
-          <div class="field"><span>Qayerga yuborilsin</span><div class="chs">
-            <label class="${s.tgBot ? '' : 'off'}"><input type="checkbox" name="tg" ${s.tgBot ? 'checked' : 'disabled'}><b>${icon('tg')} Telegram</b><small>${s.tgBot ? '@' + esc(s.tgBot) + ' · botga ulanganlarga' : "Bot ulanmagan (Sozlamalar → jadval menyusi)"}</small></label>
-            <label><input type="checkbox" name="inbox" checked><b>${icon('user')} Kabinet</b><small>«Bildirishnoma» bo'limida chiqadi</small></label>
-            <label class="${dev ? '' : 'off'}"><input type="checkbox" name="sms" ${dev ? '' : 'disabled'}><b>${icon('phone')} SMS</b><small>${dev ? `${esc(dev.model)} · <span style="color:${dev.online ? '#4ADE80' : '#FDBA74'}">${dev.online ? 'onlayn' : 'oflayn — navbatda kutadi'}</span>` : `Telefon ulanmagan · <a href="#sms">Ulash</a>`}</small></label>
-          </div></div>
-          <div id="aud" class="meta"></div>
-          <div class="row" style="justify-content:flex-end"><button class="btn btn-primary" type="submit" id="sbtn">${icon('tg')} Yuborish</button></div>
-        </form>
-        <div class="stack">
-          <section class="card pad stack"><h2 style="font-size:16px">SMS ko'rinishi</h2><div class="smsprev"><span class="bub" id="sp">Matn yozing…</span></div><div class="meta" id="spm"></div>
-            <p class="hint" style="margin:0">SMS telefoningizdagi SIM kartadan ketadi va operator tarifingiz bo'yicha hisoblanadi. O'zbek harflari (ʻ) oddiy apostrofga almashtiriladi — shunda 1 ta SMS 160 belgi bo'ladi.</p></section>
-          <section class="card pad stack"><h2 style="font-size:16px">Yuborilgan xabarlar</h2><div class="hist" id="hist"><div class="skeleton" style="height:70px;border-radius:14px"></div></div></section>
-        </div>
-      </div>`;
-    const f = document.getElementById('sf'), $ = id => document.getElementById(id);
-    const paintTpl = () => { $('tpls').innerHTML = TPL[st.kind].map(([t, x], i) => `<button type="button" data-i="${i}">+ ${esc(t)}</button>`).join(''); };
-    paintTpl();
-    $('kinds').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; st.kind = b.dataset.k; $('kinds').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); paintTpl(); };
-    $('tpls').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; const [t, x] = TPL[st.kind][+b.dataset.i]; f.title.value = t; f.text.value = x; preview(); };
-    const preview = () => {
-      const t = f.text.value.trim();
-      if (!t) { $('sp').textContent = 'Matn yozing…'; $('spm').innerHTML = ''; return; }
-      const sms = smsText(f.title.value.trim(), t), p = smsParts(sms);
-      $('sp').textContent = sms;
-      $('spm').innerHTML = `<span>${p.len} belgi</span><span>${p.parts} ta SMS${p.parts > 1 ? ' (har bir odamga)' : ''}</span>${p.gsm ? '' : '<span style="color:#FDBA74">Kirill/emoji bor — 1 SMS 70 belgi</span>'}`;
-    };
-    f.text.oninput = preview; f.title.oninput = preview;
-    // tanlangan o'quvchilar
-    const paintChips = () => { $('chips').innerHTML = [...st.picked].map(([id, n]) => `<span>${esc(n)}<button type="button" data-x="${esc(id)}" aria-label="Olib tashlash">×</button></span>`).join(''); audience(); };
-    $('chips').onclick = e => { const b = e.target.closest('[data-x]'); if (b) { st.picked.delete(b.dataset.x); paintChips(); } };
-    let qt;
-    $('uq').oninput = () => { clearTimeout(qt); const q = $('uq').value.trim(); if (q.length < 2) { $('sug').hidden = true; return; }
-      qt = setTimeout(async () => { const r = await call('a.users', { q }).catch(() => ({ users: [] }));
-        $('sug').hidden = !r.users.length;
-        $('sug').innerHTML = r.users.slice(0, 8).map(u => `<button type="button" data-id="${esc(u.id)}" data-n="${esc(u.name)}"><span>${esc(u.name)}</span><span class="muted">+998 ${esc(u.phone)}</span></button>`).join(''); }, 300); };
-    $('sug').onclick = e => { const b = e.target.closest('[data-id]'); if (!b) return; st.picked.set(b.dataset.id, b.dataset.n); $('uq').value = ''; $('sug').hidden = true; paintChips(); };
-    // guruh hajmi
-    let at;
-    const audience = () => { clearTimeout(at); at = setTimeout(async () => {
-      if (st.to === 'users' && !st.picked.size) { $('aud').innerHTML = "<span>O'quvchilarni qidirib tanlang</span>"; return; }
-      const r = await call('a.audience', { to: st.to, userIds: [...st.picked.keys()] }).catch(() => null); if (!r) return;
-      $('aud').innerHTML = `<span><b style="color:#fff">${num(r.total)}</b> ta o'quvchi</span><span>Telegram: ${num(r.tg)}</span><span>Kabinet: ${num(r.total)}</span><span>SMS: ${num(r.sms)}</span>`;
-      st.aud = r; }, 250); };
-    $('to').onchange = () => { st.to = $('to').value; $('pick').hidden = st.to !== 'users'; audience(); };
-    audience();
-    f.onsubmit = async e => {
-      e.preventDefault();
-      const ch = { tg: f.tg.checked, inbox: f.inbox.checked, sms: f.sms.checked };
-      const d = { kind: st.kind, to: st.to, userIds: [...st.picked.keys()], title: f.title.value.trim(), text: f.text.value.trim(), channels: ch };
-      if (d.text.length < 3) return toast('Xabar matnini yozing.', 'error');
-      if (!ch.tg && !ch.inbox && !ch.sms) return toast('Kamida bitta joyni tanlang.', 'error');
-      const a = st.aud || { total: '?', sms: 0 }, parts = ch.sms ? smsParts(smsText(d.title, d.text)).parts : 0;
-      const where = [ch.tg && 'Telegram', ch.inbox && 'kabinet', ch.sms && `SMS (${num(a.sms)} ta${parts > 1 ? ' × ' + parts : ''})`].filter(Boolean).join(', ');
-      if (!await confirmBox(`${num(a.total)} ta o'quvchiga yuborilsinmi? Qayerga: ${where}.`, 'Yuborish')) return;
-      busy($('sbtn'), async () => {
-        const r = await call('a.send', d);
-        const out = [r.tg && `Telegram: ${r.tg.sent} ta${r.tg.failed ? ` (${r.tg.failed} ta yetmadi)` : ''}`, r.inbox != null && `Kabinet: ${r.inbox} ta`, r.sms && `SMS navbatga: ${r.sms.queued} ta`].filter(Boolean).join(' · ');
-        toast('Yuborildi. ' + out, 'success');
-        f.title.value = ''; f.text.value = ''; preview(); loadHist();
+  async function pBroadcast() {
+    const s = await call('a.stats', {});
+    if (!s.tgBot) {
+      content.innerHTML = head('Telegram xabar', "O'quvchilarga yangilik va e'lonlar yuborish") + `<div class="card pad stack">
+        <b>Telegram bot hali ulanmagan.</b>
+        <ol class="muted" style="margin:0;padding-left:20px;line-height:1.7"><li>Telegramda <a href="https://t.me/BotFather" target="_blank" rel="noopener">@BotFather</a> → /newbot → bot nomi va username → token oling.</li>
+        <li>Google jadvalda <b>Vector → 4. Telegram botni ulash</b> ni bosib, tokenni kiriting.</li></ol></div>`;
+      return;
+    }
+    content.innerHTML = head('Telegram xabar', `Bot: <a href="https://t.me/${esc(s.tgBot)}" target="_blank" rel="noopener">@${esc(s.tgBot)}</a> · botga ulangan o'quvchilar: <b>${num(s.tgUsers)}</b> / ${num(s.users)}`) + `
+      <form class="card pad stack" id="bc" style="max-width:720px">
+        <label class="field"><span>Kimga</span><select class="select" name="to"><option value="all">Barcha o'quvchilar</option><option value="active">Obunasi faol o'quvchilar</option><option value="inactive">Obunasi yo'q o'quvchilar</option></select></label>
+        <label class="field"><span>Xabar matni</span><textarea class="textarea" name="text" rows="6" maxlength="3500" placeholder="Masalan: Yangi «Python» kursi qo'shildi! Kabinetga kiring va birinchi darsni ko'ring." required></textarea></label>
+        <p class="hint">Xabar Vector boti nomidan yuboriladi. 1000 ta o'quvchiga yuborish taxminan 1 daqiqa oladi.</p>
+        <div><button class="btn btn-primary" type="submit">${icon('tg')} Yuborish</button></div>
+      </form>`;
+    document.getElementById('bc').onsubmit = e => {
+      e.preventDefault(); const f = e.currentTarget, d = form2obj(f);
+      if (String(d.text).trim().length < 3) return toast('Xabar matnini yozing.', 'error');
+      busy(f.querySelector('[type=submit]'), async () => {
+        const r = await call('a.broadcast', d);
+        toast(`Yuborildi: ${r.sent} ta${r.failed ? ', yetib bormadi: ' + r.failed : ''}`, 'success'); f.text.value = '';
       }).catch(err => toast(err.message, 'error'));
     };
-    const loadHist = async () => {
-      const r = await call('a.messages').catch(() => ({ messages: [] }));
-      $('hist').innerHTML = r.messages.length ? r.messages.map(m => `<div class="hi"><div class="top"><b>${KINDS[m.kind] ? KINDS[m.kind][0] : '📢'} ${esc(m.title || (KINDS[m.kind] || ['', 'Xabar'])[1])}</b><span class="muted" style="font-size:12px">${dateTime(m.at)}</span></div>
-          <p>${esc(m.text)}</p>
-          <div class="meta"><span>${num(m.count)} kishi</span>${m.tgSent != null ? `<span>Telegram: ${m.tgSent}</span>` : ''}${String(m.channels).includes('inbox') ? '<span>Kabinet ✓</span>' : ''}${m.sms ? `<span>SMS: ${m.sms.sent} ketdi${m.sms.queued ? `, ${m.sms.queued} navbatda` : ''}${m.sms.failed ? `, <span style="color:#FCA5A5">${m.sms.failed} xato</span>` : ''}</span>` : ''}
-            ${String(m.channels).includes('inbox') ? `<button class="btn btn-sm btn-plain" data-del="${esc(m.id)}" style="margin-left:auto;padding:0 8px;height:26px">Kabinetdan olib tashlash</button>` : ''}</div></div>`).join('')
-        : '<p class="muted" style="margin:0">Hali xabar yuborilmagan.</p>';
-      $('hist').querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
-        if (!await confirmBox("Xabar o'quvchilar kabinetidan olib tashlansinmi? Telegram va SMS'ga ketganlari qaytmaydi.", 'Olib tashlash', true)) return;
-        busy(b, () => call('a.msg.delete', { id: b.dataset.del })).then(loadHist).catch(err => toast(err.message, 'error'));
-      });
-    };
-    loadHist();
-  }
-
-  // ================= AVTO-SMS: telefon orqali =================
-  const SAFE = `<div class="safe"><b>🔒 Xavfsiz va shaffof</b><ul>
-      <li>SMS'laringizni o'qimaydi</li><li>Qo'ng'iroq, kontakt, rasm va fayllarga kirmaydi</li><li>Bank kartasi, hisob va pulga hech qanday aloqasi yo'q</li>
-      <li>Faqat siz shu yerda yozgan xabarlarni yuboradi</li><li>Har bir SMS ro'yxatda ko'rinadi</li><li>Rasmiy dastur, Vector Studio imzosi bilan</li></ul>
-      <p class="hint" style="margin:10px 0 0">Telefon «Play Protect: xavfli bo'lishi mumkin» desa: <b>Batafsil</b> → <b>Baribir o'rnatish</b>. Dastur Play Market'da emas, shuning uchun shunday yoziladi.</p></div>`;
-  const ago = iso => { const s = Math.round((Date.now() - Date.parse(iso)) / 1000); return !iso || isNaN(s) ? '—' : s < 60 ? 'hozirgina' : s < 3600 ? Math.round(s / 60) + ' daqiqa oldin' : s < 86400 ? Math.round(s / 3600) + ' soat oldin' : dateTime(iso); };
-  const SMS_ST = { queued: 'navbatda', sending: 'yuborilmoqda', sent: 'yuborildi', delivered: 'yetkazildi', failed: 'xato', cancelled: 'bekor qilingan' };
-  const APP_URL = 'Vector-SMS.apk';
-  let QR_P = null;
-  const qrLib = () => QR_P || (QR_P = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'assets/js/qrcode.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); }));
-  async function qrSvg(text) { await qrLib(); const q = window.qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); }
-
-  async function pSms() {
-    const r = await call('a.sms'), d = r.device, c = r.cfg, S = r.stats;
-    const full = new URL(APP_URL, location.href).href;
-    const ver = await fetch('sms-version.json?t=' + Date.now()).then(x => x.ok ? x.json() : null).catch(() => null);
-    const hours = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0') + ':00');
-    const opt = (v) => hours.map(h => `<option ${h === v ? 'selected' : ''}>${h}</option>`).join('') + (hours.includes(v) ? '' : `<option selected>${esc(v)}</option>`);
-    const setup = `<section class="card pad stack"><h2 style="font-size:17px">Telefonni ulash — 3 qadam</h2>
-        <div class="steps3">
-          <div><span class="n">1</span><b>Dasturni yuklab oling</b><span class="muted" style="font-size:13.5px">Android telefoningizda kamerani QR kodga qarating yoki havolani oching.</span>
-            <div class="qr" id="qr"></div><a class="btn btn-soft btn-sm" href="${APP_URL}" download>${icon('phone')} Dasturni yuklab olish</a>${ver ? `<span class="muted" style="font-size:12px">Versiya ${esc(ver.name)}</span>` : '<span class="muted" style="font-size:12px">Dastur hali tayyorlanmoqda</span>'}</div>
-          <div><span class="n">2</span><b>Ochib, ruxsat bering</b><span class="muted" style="font-size:13.5px">«Vector SMS» ni oching va <b>SMS yuborish</b> hamda <b>bildirishnoma</b>ga ruxsat bering. Boshqa hech narsa so'ralmaydi.</span></div>
-          <div><span class="n">3</span><b>Ulash kodini oling</b><span class="muted" style="font-size:13.5px">Pastdagi tugmani bosing va chiqqan 6 xonali kodni telefonga yozing. Ulangan zahoti bu oyna o'zi yopiladi.</span>
-            <button class="btn btn-primary" id="pair" type="button">Ulash kodini olish</button></div>
-        </div></section>`;
-    const devCard = d ? `<section class="card pad stack">
-        <div class="dev"><span class="ph">${icon('phone')}</span><div style="flex:1;min-width:200px"><b style="font-size:17px">${esc(d.model || 'Android telefon')}</b>
-          <div class="meta" style="margin-top:4px"><span><span class="dot" style="background:${d.online ? '#22C55E' : '#F59E0B'}"></span>${d.online ? 'Onlayn' : 'Oxirgi aloqa: ' + ago(d.lastPing)}</span><span>SIM: ${esc(d.sim || '—')}</span><span>Versiya ${esc(d.ver || '—')}</span>${d.on ? '' : '<span style="color:#FDBA74">Telefonda o\'chirilgan</span>'}</div></div>
-          <button class="btn btn-plain btn-sm" id="unpair" type="button">Telefonni uzish</button></div>
-        ${ver && d.ver && ver.name !== d.ver ? `<div class="card pad" style="background:rgba(240,138,43,.12);border-color:rgba(240,138,43,.35)"><b>🎉 Yangi versiya chiqdi: ${esc(ver.name)}</b><p class="muted" style="margin:4px 0 0;font-size:13.5px">${esc((ver.notes || {}).uz || '')} Telefondagi dasturda «Yangilash» tugmasi chiqadi.</p></div>` : ''}
-        ${!d.online ? `<p class="hint" style="margin:0">Telefon 3 daqiqadan beri aloqaga chiqmadi. Internet yoqilganini va «Vector SMS» YONIQ turganini tekshiring. SMS'lar navbatda kutib turadi.</p>` : ''}
-      </section>` : '';
-    content.innerHTML = head('Avto-SMS', "SMS'lar telefoningizdagi SIM kartadan avtomatik ketadi. Pullik SMS xizmati kerak emas.") + `
-      <div class="kpis" style="margin-bottom:16px">
-        <div class="kpi k1"><div class="h"><i>${icon('check')}</i>Bugun yuborildi</div><b>${S.today}</b><small>${S.delivered} tasi yetkazildi</small></div>
-        <div class="kpi k2"><div class="h"><i>${icon('refresh')}</i>Navbatda</div><b>${S.queued + S.sending}</b><small>${S.sending ? S.sending + ' tasi hozir yuborilmoqda' : 'telefon olib ketishini kutmoqda'}</small></div>
-        <div class="kpi k3"><div class="h"><i>${icon('x')}</i>Bugun xato</div><b>${S.failed}</b><small>balans yoki raqamni tekshiring</small></div>
-        <div class="kpi k4"><div class="h"><i>${icon('shield')}</i>Kunlik limit</div><b>${c.limit}</b><small>${c.paused ? "To'xtatilgan" : `ish vaqti ${c.from}–${c.to}`}</small></div>
-      </div>
-      <div class="stack">${devCard}${d ? '' : setup}
-        <div class="dash">
-          <section class="card panel"><div class="ph"><h2>SMS tarixi</h2>${S.queued ? '<button class="btn btn-plain btn-sm" id="cancelAll" type="button">Navbatdagilarni bekor qilish</button>' : ''}</div>
-            ${r.list.length ? `<div class="table-wrap" style="margin-top:8px"><table class="t"><thead><tr><th>Kimga</th><th>Matn</th><th>Holat</th><th>Vaqt</th><th></th></tr></thead><tbody>
-              ${r.list.map(q => `<tr><td><b>${esc(q.name || '—')}</b><div class="muted" style="font-size:12px">${esc(q.phone)}</div></td><td style="max-width:280px"><span class="muted" style="font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(q.text)}</span></td>
-                <td><b class="st-${q.status}">${SMS_ST[q.status] || esc(q.status)}</b>${q.error ? `<div class="muted" style="font-size:12px" title="${esc(q.error)}">${esc(q.error.slice(0, 40))}</div>` : ''}</td>
-                <td class="muted" style="font-size:12.5px;white-space:nowrap">${dateTime(q.deliveredAt || q.sentAt || q.createdAt)}</td>
-                <td>${q.status === 'queued' ? `<button class="btn btn-plain btn-sm" data-cancel="${esc(q.id)}">Bekor</button>` : q.status === 'failed' ? `<button class="btn btn-soft btn-sm" data-retry="${esc(q.id)}">Qayta</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
-              : `<p class="muted">Hali SMS yuborilmagan. <a href="#xabar">Xabar yuborish</a> sahifasida «SMS» ni belgilang.</p>`}</section>
-          <div class="stack">
-            <form class="card panel stack" id="cfg"><h2>Sozlamalar</h2>
-              <label class="field"><span>Kunlik limit (SMS)</span><input class="input" name="limit" type="number" min="10" max="300" value="${c.limit}"></label>
-              <label class="field"><span>SMS oralig'i, soniya</span><input class="input" name="gap" type="number" min="15" max="120" value="${c.gap}"></label>
-              <div class="row" style="gap:10px"><label class="field" style="flex:1"><span>Ish vaqti: dan</span><select class="select" name="from">${opt(c.from)}</select></label><label class="field" style="flex:1"><span>gacha</span><select class="select" name="to">${opt(c.to)}</select></label></div>
-              <label class="row" style="gap:10px;cursor:pointer"><input type="checkbox" name="paused" ${c.paused ? 'checked' : ''} style="width:18px;height:18px;accent-color:#F59E0B"> <span>Yuborishni vaqtincha to'xtatish</span></label>
-              <p class="hint" style="margin:0">Operator spam deb bloklamasligi uchun kuniga 100 tadan ko'p va 20 soniyadan tez yubormang.</p>
-              <div><button class="btn btn-primary" type="submit">Saqlash</button></div></form>
-            ${SAFE}
-          </div>
-        </div></div>`;
-    const $ = id => document.getElementById(id);
-    if ($('qr')) qrSvg(full).then(svg => { if ($('qr')) $('qr').innerHTML = svg; }).catch(() => { if ($('qr')) $('qr').innerHTML = `<span style="color:#000;font-size:12px;word-break:break-all">${esc(full)}</span>`; });
-    if ($('pair')) $('pair').onclick = () => busy($('pair'), () => call('a.sms.code')).then(x => {
-      const m = modal(`<h2>Ulash kodi</h2><p class="muted" style="margin:6px 0 16px">«Vector SMS» dasturida shu kodni yozing. Kod 10 daqiqa amal qiladi.</p>
-        <div class="bigcode">${esc(x.code)}</div><p class="muted" style="text-align:center;margin:14px 0 0" id="pw"><span class="dot" style="background:#F59E0B"></span>Telefon ulanishini kutyapman…</p>`);
-      const t0 = Date.now(), iv = setInterval(async () => {
-        if (!document.body.contains(m.el) || Date.now() - t0 > 600e3) { clearInterval(iv); return; }
-        const y = await VX.call('a.sms', {}, { admin: true }).catch(() => null);
-        if (y && y.device) { clearInterval(iv); m.close(); toast(`Telefon ulandi: ${y.device.model}`, 'success'); RC.clear(); pSms(); }
-      }, 3000);
-    }).catch(err => toast(err.message, 'error'));
-    if ($('unpair')) $('unpair').onclick = async () => { if (await confirmBox("Telefon uzilsinmi? SMS'lar navbatda qoladi, qayta ulash uchun yangi kod kerak bo'ladi.", 'Uzish', true)) busy($('unpair'), () => call('a.sms.unpair')).then(() => pSms()).catch(err => toast(err.message, 'error')); };
-    if ($('cancelAll')) $('cancelAll').onclick = async () => { if (await confirmBox(`Navbatdagi ${S.queued} ta SMS bekor qilinsinmi?`, 'Bekor qilish', true)) busy($('cancelAll'), () => call('a.sms.cancel', { all: true })).then(() => pSms()).catch(err => toast(err.message, 'error')); };
-    content.querySelectorAll('[data-cancel]').forEach(b => b.onclick = () => busy(b, () => call('a.sms.cancel', { id: b.dataset.cancel })).then(() => pSms()).catch(err => toast(err.message, 'error')));
-    content.querySelectorAll('[data-retry]').forEach(b => b.onclick = () => busy(b, () => call('a.sms.retry', { id: b.dataset.retry })).then(() => pSms()).catch(err => toast(err.message, 'error')));
-    $('cfg').onsubmit = e => { e.preventDefault(); const f = e.currentTarget, v = form2obj(f);
-      busy(f.querySelector('[type=submit]'), () => call('a.sms.set', { limit: +v.limit, gap: +v.gap, from: v.from, to: v.to, paused: !!f.paused.checked })).then(() => { toast('Saqlandi', 'success'); pSms(); }).catch(err => toast(err.message, 'error')); };
   }
 
   // ================= TARIFLAR =================

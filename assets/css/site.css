@@ -90,9 +90,6 @@ img { max-width: 100%; }
 .vu-bell { width: 46px; height: 46px; border-radius: 50%; background: #1E63F0; color: #fff; display: grid; place-items: center; flex: none; transition: background .2s; }
 .vu-bell:hover { background: #1552cf; color: #fff; }
 .vu-bell .ms { font-size: 24px; }
-.vu-bell { position: relative; }
-.vu-bell .bdg { position: absolute; top: -3px; right: -3px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: #FF8A00; color: #fff; font: 800 11.5px/20px Inter, system-ui, sans-serif; text-align: center; box-shadow: 0 0 0 2px #fff; }
-.vh-drawer a[data-n]:not([data-n=""])::after { content: attr(data-n); margin-left: 8px; background: #FF8A00; color: #fff; border-radius: 999px; padding: 1px 8px; font-size: 12px; font-weight: 800; }
 .vu-me { height: 60px; min-width: 174px; background: #fff; border-radius: 22px; display: flex; align-items: center; gap: 12px; padding: 0 22px 0 8px; color: #0F172A; flex: none; }
 .vu-me:hover { color: #0F172A; box-shadow: 0 8px 20px rgba(11,30,79,.18); }
 .vu-ava { width: 44px; height: 44px; border-radius: 50%; background: #0B1E4F; color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 18px; overflow: hidden; flex: none; }
