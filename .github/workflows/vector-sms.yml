@@ -1,4 +1,4 @@
-# «Vector SMS» Android yordamchi ilovasini yig'adi.
+# «Vector SMS» Android yordamchi ilovasini yig'adi (Actions → Run workflow).
 # Imzo kaliti GitHub Secrets'da: SMS_KEYSTORE_B64 (keystore fayl, base64) va SMS_KEYSTORE_PASS.
 # Kalit bo'lsa — imzolangan release APK yig'ilib, repo ildiziga Vector-SMS.apk bo'lib qaytib yoziladi.
 # Kalit bo'lmasa — faqat debug yig'iladi (kod kompilyatsiya bo'lishini tekshirish uchun).
