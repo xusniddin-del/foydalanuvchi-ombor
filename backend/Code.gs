@@ -190,7 +190,8 @@ var ADMIN = {
   'a.sms.unpair': aSmsUnpair,
   'a.security': aSecurity,
   'a.security.link': aSecurityLink,
-  'a.security.unlink': aSecurityUnlink
+  'a.security.unlink': aSecurityUnlink,
+  'a.security.mode': aSecurityMode
 };
 var WORKER = {
   'pay.get': wPayGet,
@@ -492,13 +493,13 @@ function apiLogin(req) {
   var phone = normPhone(req.phone), pw = String(req.password || '');
   if (limited('login:' + phone, 10, 900)) {
     var cL = secLog('limit', false, findByPhone(phone) || { phone: phone }, req, "Bir raqamga 15 daqiqada 10 dan ortiq urinish");
-    if (secCount('lim:' + phone, 60) === 1) secAlert("Bitta akkauntga parol tanlab ko'rilmoqda (bloklandi)", findByPhone(phone) || { phone: phone }, cL);
+    if (secCount('lim:' + phone, 60) === 1) secAlert("Bitta akkauntga parol tanlab ko'rilmoqda (bloklandi)", findByPhone(phone) || { phone: phone }, cL, '', true);
     fail("Urinishlar ko'p. 15 daqiqadan so'ng qayta urinib ko'ring.");
   }
   var u = findByPhone(phone);
   if (!u || !safeEq(hash(pw, u.salt), u.passHash)) {
     var cF = secLog('login_fail', false, u || { phone: phone }, req, u ? '' : "Bunday raqam ro'yxatda yo'q");
-    if (secCount('fail:' + phone, 15) === 5) secAlert("Bir akkauntga 5 marta noto'g'ri parol", u || { phone: phone }, cF);
+    if (secCount('fail:' + phone, 15) === 5) secAlert("Bir akkauntga 5 marta noto'g'ri parol", u || { phone: phone }, cF, '', true);
     fail("Telefon raqam yoki parol noto'g'ri.");
   }
   if (u.status === 'blocked') {
@@ -2248,14 +2249,30 @@ function secLog(kind, ok, u, req, note) {
     insert('Security', { id: newId('X'), at: iso(), kind: kind, ok: ok ? '1' : '0', userId: (u && u.id) || '', name: clip(u && u.name, 80),
       phone: clip((u && u.phone) || normPhone(req && req.phone), 12), ip: c.ip, place: c.place, device: c.device, os: c.os, browser: c.browser,
       ua: c.ua, screen: c.screen, lang: c.lang, tz: c.tz, note: clip([note, c.note].filter(Boolean).join(' · '), 200) });
+    if (secMode() === 'all' && kind !== 'admin_code') secEvent(kind, ok, u, c, [note, c.note].filter(Boolean).join(' · '));
     return c;
   } catch (e) { console.error('secLog', e); return {}; }
 }
 
 function adminTg() { return PropertiesService.getScriptProperties().getProperty('ADMIN_TG') || ''; }
-/** adminning Telegramiga ogohlantirish (bot ulangan va admin Telegrami bog'langan bo'lsa) */
-function secAlert(title, u, c, extra) {
+/** Telegramga nimalar yuboriladi: all — jurnaldagi har bir hodisa, bad — faqat shubhali holatlar */
+function secMode() { return PropertiesService.getScriptProperties().getProperty('SEC_TG') === 'bad' ? 'bad' : 'all'; }
+/** jurnaldagi bitta hodisa — qisqa xabar */
+function secEvent(kind, ok, u, c, note) {
   var chat = adminTg(); if (!chat || !tgToken()) return;
+  var bad = !ok || kind === 'limit';
+  var lines = [(bad ? '🔴 ' : '🟢 ') + '<b>' + tgEsc(SEC_KINDS[kind] || kind) + '</b>'];
+  if (u && (u.name || u.phone)) lines.push('👤 ' + tgEsc(u.name || '—') + (u.phone ? ' · +998' + tgEsc(u.phone) : ''));
+  if (c.device || c.os) lines.push('📱 ' + tgEsc([c.device, c.os, c.browser].filter(Boolean).join(' · ')));
+  if (c.ip || c.place) lines.push('🌐 ' + tgEsc([c.ip, c.place].filter(Boolean).join(' · ')));
+  if (note) lines.push('ℹ️ ' + tgEsc(note));
+  lines.push('🕒 ' + Utilities.formatDate(now(), TZ, 'dd.MM.yyyy HH:mm:ss'));
+  try { tgApi('sendMessage', { chat_id: chat, text: lines.join('\n'), parse_mode: 'HTML', disable_web_page_preview: true, disable_notification: !bad && kind !== 'admin_login' }); } catch (e) { console.error(e); }
+}
+/** adminning Telegramiga ogohlantirish (bot ulangan va admin Telegrami bog'langan bo'lsa) */
+function secAlert(title, u, c, extra, escalate) {
+  var chat = adminTg(); if (!chat || !tgToken()) return;
+  if (secMode() === 'all' && !escalate) return;   // hodisaning o'zi allaqachon yuborilgan
   c = c || {};
   var lines = ['🛡 <b>' + tgEsc(title) + '</b>'];
   if (u && (u.name || u.phone)) lines.push('👤 ' + tgEsc(u.name || '—') + (u.phone ? ' · +998' + tgEsc(u.phone) : ''));
@@ -2281,13 +2298,13 @@ function apiAdminLogin(req) {
   var dev = clip(req.cl && req.cl.dev, 40) || 'x';
   if (limited('admin:' + dev, 10, 900) || limited('admin', 150, 900)) {
     var c0 = secLog('limit', false, { name: 'Admin' }, req, 'Admin kirish urinishlari juda ko\'p');
-    if (secCount('adminlim', 15) === 1) secAlert("Admin paneliga ko'p marta urinish — vaqtincha bloklandi", null, c0);
+    if (secCount('adminlim', 15) === 1) secAlert("Admin paneliga ko'p marta urinish — vaqtincha bloklandi", null, c0, '', true);
     fail("Urinishlar ko'p. 15 daqiqadan so'ng qayta urinib ko'ring.");
   }
   if (!safeEq(hash(String(req.password || ''), salt), h)) {
     var c1 = secLog('admin_fail', false, { name: 'Admin' }, req);
     var n = secCount('adminfail', 30);
-    if (n === 1 || n === 3 || n % 10 === 0) secAlert("Admin paroli noto'g'ri kiritildi (" + n + '-marta, 30 daqiqada)', null, c1, "Agar bu siz bo'lmasangiz — parolni almashtiring.");
+    if (n === 1 || n === 3 || n % 10 === 0) secAlert("Admin paroli noto'g'ri kiritildi (" + n + '-marta, 30 daqiqada)', null, c1, "Agar bu siz bo'lmasangiz — parolni almashtiring.", n > 1);
     fail("Parol noto'g'ri.");
   }
   var chat = adminTg();
@@ -2311,7 +2328,7 @@ function apiAdminVerify(req) {
   c.put('A2:' + tid, JSON.stringify(A), 360);
   if (!safeEq(String(req.code || '').replace(/\D/g, ''), A.code)) {
     var cx = secLog('admin_code_fail', false, { name: 'Admin' }, req);
-    if (A.tries === 3) secAlert("Admin Telegram kodi 3 marta noto'g'ri kiritildi", null, cx, "Kimdir parolingizni bilishi mumkin — admin parolini almashtiring!");
+    if (A.tries === 3) secAlert("Admin Telegram kodi 3 marta noto'g'ri kiritildi", null, cx, "Kimdir parolingizni bilishi mumkin — admin parolini almashtiring!", true);
     fail("Kod noto'g'ri.");
   }
   c.remove('A2:' + tid);
@@ -2333,7 +2350,7 @@ function aSecurity(req) {
       device: x.device, os: x.os, browser: x.browser, ua: x.ua, screen: x.screen, lang: x.lang, tz: x.tz, note: x.note };
   });
   var day = Date.now() - 864e5;
-  return { ok: true, items: out, tg: !!adminTg(), bot: tgBot(), today: { fails: list.filter(function (x) { return x.ok !== '1' && Date.parse(x.at) > day; }).length,
+  return { ok: true, items: out, tg: !!adminTg(), bot: tgBot(), mode: secMode(), today: { fails: list.filter(function (x) { return x.ok !== '1' && Date.parse(x.at) > day; }).length,
     logins: list.filter(function (x) { return x.kind === 'login' && Date.parse(x.at) > day; }).length } };
 }
 function aSecurityLink() {
@@ -2342,6 +2359,7 @@ function aSecurityLink() {
   CacheService.getScriptCache().put('AL:' + k, '1', 600);
   return { ok: true, link: 'https://t.me/' + tgBot() + '?start=a_' + k };
 }
+function aSecurityMode(req) { PropertiesService.getScriptProperties().setProperty('SEC_TG', req.mode === 'bad' ? 'bad' : 'all'); return { ok: true, mode: secMode() }; }
 function aSecurityUnlink() { PropertiesService.getScriptProperties().deleteProperty('ADMIN_TG'); return { ok: true }; }
 /** botda /start a_<kalit> — adminning Telegrami bog'lanadi */
 function tgAdminLink(chat, key) {

@@ -788,6 +788,7 @@
         <section class="card pad stack" style="gap:10px"><div class="ph2"><h2>Admin uchun Telegram kodi</h2><span class="badge ${r.tg ? 'green' : 'orange'}">${r.tg ? '✓ Yoqilgan' : "O'chiq"}</span></div>
           <p class="muted" style="margin:0">${r.tg ? "Admin paneliga kirishda parol bilan birga Telegramingizga kelgan kod ham so'raladi. Shubhali urinishlar haqida darhol xabar keladi." : "Yoqing: parolni bilib olgan odam ham Telegramingizdagi kodsiz kira olmaydi. Shubhali urinishlar haqida darhol xabar keladi."}</p>
           <div class="row wrap-row">${r.tg ? `<button class="btn btn-ghost btn-sm" id="tgOff">O'chirish</button>` : `<button class="btn btn-primary" id="tgOn">${icon('tg')} Telegramni bog'lash</button>`}</div>
+          ${r.tg && r.mode ? `<label class="field" style="max-width:360px"><span>Telegramga yuborish</span><select class="select" id="secMode"><option value="all" ${r.mode === 'all' ? 'selected' : ''}>Har bir hodisa (kirish, xato parol…)</option><option value="bad" ${r.mode === 'bad' ? 'selected' : ''}>Faqat shubhali holatlar</option></select></label>` : ''}
           <p class="hint" style="margin:0">Telegramga kira olmay qolsangiz: Google jadval → Vector → «Admin Telegram kodini o'chirish (favqulodda)».</p></section>
         <section class="card pad stack" style="gap:10px"><div class="ph2"><h2>Oxirgi 24 soat</h2></div>
           <div class="sms-stats" style="grid-template-columns:1fr 1fr"><div><b>${r.today.logins}</b><span>Muvaffaqiyatli kirish</span></div><div><b style="color:${r.today.fails ? 'var(--red)' : 'inherit'}">${r.today.fails}</b><span>Muvaffaqiyatsiz urinish</span></div></div></section>
@@ -812,6 +813,8 @@
       setTimeout(poll, 3000);
       if (!w) return;
     }).catch(err => toast(err.message, 'error'));
+    const sm = document.getElementById('secMode');
+    if (sm) sm.onchange = () => call('a.security.mode', { mode: sm.value }).then(() => toast('Saqlandi', 'success')).catch(err => toast(err.message, 'error'));
     const off = document.getElementById('tgOff');
     if (off) off.onclick = async () => {
       if (!await confirmBox("Telegram kodi o'chirilsa, admin paneliga faqat parol bilan kiriladi. Davom etasizmi?", "O'chirish", true)) return;

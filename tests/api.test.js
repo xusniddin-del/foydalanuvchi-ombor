@@ -479,12 +479,24 @@ t('warmup fills public cache', !!g.cache.get('pub:n') && !!g.cache.get('set:n'))
   const v = call({ action: 'admin.verify', tid: r1.tid, code, cl: { ua: WIN7 } });
   t('sec: right code -> admin token', v.ok && v.token && call({ action: 'a.stats', token: v.token }).ok);
   t('sec: code single use', !call({ action: 'admin.verify', tid: r1.tid, code }).ok);
-  t('sec: admin login alert sent', g.tgOut.slice(n0).some(m => /Admin paneliga kirildi/.test(m.text)));
+  t('sec: admin login alert sent', g.tgOut.slice(n0).some(m => /Admin paneliga kirildi|Admin kirdi/.test(m.text)));
   // begona qurilmadan parol tanlash adminni bloklamaydi
   for (let i = 0; i < 12; i++) call({ action: 'admin.login', password: 'xato' + i, cl: { ua: 'curl/8', dev: 'hacker' } });
   t('sec: attacker device limited', /ko'p/.test(call({ action: 'admin.login', password: 'admin-parol-123', cl: { dev: 'hacker' } }).error));
   t('sec: real admin device still works', call({ action: 'admin.login', password: 'admin-parol-123', cl: { dev: 'devB' } }).need2fa === true);
-  t('sec: admin fail alert', g.tgOut.slice(n0).some(m => /Admin paroli noto'g'ri/.test(m.text)));
+  t('sec: admin fail reported', g.tgOut.slice(n0).some(m => /Admin paroli noto'g'ri|Admin — noto'g'ri parol/.test(m.text)));
+  // har bir hodisa Telegramga (standart rejim)
+  const n1 = g.tgOut.length;
+  call({ action: 'login', phone: '977775555', password: 'xato999', cl: { ua: WIN7, ip: '144.124.199.203', place: 'Tashkent, UZ' } });
+  const ev = g.tgOut.slice(n1).find(m => String(m.chat_id) === '777001');
+  t('sec: every event sent to admin tg', ev && /🔴/.test(ev.text) && /Noto'g'ri parol/.test(ev.text) && /144\.124\.199\.203/.test(ev.text) && /Windows 7/.test(ev.text));
+  call({ action: 'login', phone: '977775555', password: 'parol123', cl: { ua: AND } });
+  t('sec: success event silent', g.tgOut.slice(n1).some(m => /🟢/.test(m.text) && m.disable_notification === true));
+  t('sec: mode bad', call({ action: 'a.security.mode', token: v.token, mode: 'bad' }).mode === 'bad');
+  const n2 = g.tgOut.length;
+  call({ action: 'login', phone: '977775555', password: 'parol123', cl: { ua: AND } });
+  t('sec: bad mode -> success not sent', g.tgOut.length === n2);
+  call({ action: 'a.security.mode', token: v.token, mode: 'all' });
   t('sec: unlink', call({ action: 'a.security.unlink', token: v.token }).ok && call({ action: 'admin.login', password: 'admin-parol-123', cl: { dev: 'devC' } }).token);
   // 90 kundan eski yozuvlar tozalanadi
   C.withLock(() => { const x = C.rows('Security')[0]; x.at = '2020-01-01T00:00:00Z'; C.save('Security', x); });
