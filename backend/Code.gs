@@ -82,7 +82,9 @@ function doGet() {
 }
 
 function doPost(e) {
-  if (e && e.parameter && e.parameter.tg) return out(tgWebhook(e));
+  // Telegram: ContentService javobi 302 (yo'naltirish) bilan qaytadi — Telegram buni xato deb, xabarni qayta-qayta yuboradi
+  // va keyingi xabarlar navbatda qolib ketadi (bot sekinlashadi). HtmlService esa to'g'ridan-to'g'ri 200 qaytaradi.
+  if (e && e.parameter && e.parameter.tg) { tgWebhook(e); return HtmlService.createHtmlOutput('ok'); }
   var req;
   try { req = JSON.parse((e && e.postData && e.postData.contents) || '{}'); } catch (err) { return out({ ok: false, error: "Noto'g'ri so'rov" }); }
   if (req && !req.action && req.data && req.data.bill_id) return out(tcWebhook(req));
