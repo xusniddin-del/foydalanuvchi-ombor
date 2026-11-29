@@ -434,6 +434,66 @@ t('warmup fills public cache', !!g.cache.get('pub:n') && !!g.cache.get('set:n'))
   t('sms: no formula injection', g.FORMULA_HITS.length === 0);
 }
 
+// --- xavfsizlik: kirishlar jurnali va admin Telegram kodi ---
+{
+  const C = g.ctx;
+  const AND = 'Mozilla/5.0 (Linux; Android 13; SM-A346E Build/TP1A.220624.014) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.230 Mobile Safari/537.36';
+  const WIN7 = 'Mozilla/5.0 (Windows NT 6.1; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36';
+  const IPH = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.2 Mobile/15E148 Safari/604.1';
+  const a1 = C.secClient({ cl: { ua: AND, ip: '84.54.70.1', place: "Farg'ona, UZ · Uztelecom" } });
+  t('sec: android parsed', /Telefon · SM-A346E/.test(a1.device) && a1.os === 'Android 13' && a1.browser === 'Chrome 120' && a1.ip === '84.54.70.1');
+  const w = C.secClient({ cl: { ua: WIN7 } }), ip = C.secClient({ cl: { ua: IPH } });
+  t('sec: win7 & iphone parsed', w.device === 'Kompyuter' && w.os === 'Windows 7' && ip.device === 'Telefon · iPhone' && ip.os === 'iOS 17' && ip.browser === 'Safari 17');
+  t('sec: bad ip dropped, bot flagged', C.secClient({ cl: { ua: 'curl/8.0', ip: '<script>' } }).ip === '' && /Avtomatik/.test(C.secClient({ cl: { ua: 'curl/8.0' } }).note));
+  // foydalanuvchi kirishlari
+  const ph = '977775555';
+  call({ action: 'register', phone: ph, name: 'Jurnal Sinov', password: 'parol123', cl: { ua: AND } });
+  call({ action: 'login', phone: ph, password: 'xato123', cl: { ua: WIN7, ip: '10.0.0.5' } });
+  call({ action: 'login', phone: ph, password: 'parol123', cl: { ua: AND, ip: '84.54.70.1', place: "Farg'ona" } });
+  const AD0 = call({ action: 'admin.login', password: 'admin-parol-123' }).token;
+  const L = call({ action: 'a.security', token: AD0 });
+  const mine = L.items.filter(i => i.phone === ph);
+  t('sec: register, fail, login logged', ['register', 'login_fail', 'login'].every(k => mine.some(i => i.kind === k)));
+  t('sec: fail has device+ip', mine.find(i => i.kind === 'login_fail').os === 'Windows 7' && mine.find(i => i.kind === 'login_fail').ip === '10.0.0.5');
+  t('sec: filter fail', call({ action: 'a.security', token: AD0, filter: 'fail' }).items.every(i => !i.ok));
+  const uid = mine[0].userId;
+  t('sec: per-user history', call({ action: 'a.security', token: AD0, userId: uid }).items.every(i => i.userId === uid) && call({ action: 'a.security', token: AD0, userId: uid }).items.length >= 2);
+  // bloklangan akkaunt urinishi
+  call({ action: 'a.user', token: AD0, id: uid, status: 'blocked' });
+  call({ action: 'login', phone: ph, password: 'parol123', cl: { ua: IPH } });
+  t('sec: blocked attempt logged', call({ action: 'a.security', token: AD0, userId: uid }).items.some(i => i.kind === 'login_blocked'));
+  call({ action: 'a.user', token: AD0, id: uid, status: 'active' });
+  // admin Telegram kodi
+  g.props.set('TG_TOKEN', '123456:' + 'A'.repeat(35)); g.props.set('TG_BOT', 'vector_test_bot');
+  const lk = call({ action: 'a.security.link', token: AD0 });
+  t('sec: link to bot', lk.ok && /\?start=a_/.test(lk.link));
+  C.tgAdminLink(777001, lk.link.split('a_')[1]);
+  t('sec: admin tg linked', call({ action: 'a.security', token: AD0 }).tg === true);
+  t('sec: link key single use', (C.tgAdminLink(777002, lk.link.split('a_')[1]), g.props.get('ADMIN_TG') === '777001'));
+  const n0 = g.tgOut.length;
+  const r1 = call({ action: 'admin.login', password: 'admin-parol-123', cl: { ua: WIN7, dev: 'devA' } });
+  const msg = g.tgOut.slice(n0).find(m => String(m.chat_id) === '777001' && /kirish kodi/.test(m.text));
+  t('sec: password ok -> needs code, code sent to admin tg', r1.ok && r1.need2fa && !r1.token && msg && /Windows 7/.test(msg.text));
+  const code = msg.text.match(/<code>(\d{6})<\/code>/)[1];
+  t('sec: wrong code refused', !call({ action: 'admin.verify', tid: r1.tid, code: '000000' }).ok);
+  const v = call({ action: 'admin.verify', tid: r1.tid, code, cl: { ua: WIN7 } });
+  t('sec: right code -> admin token', v.ok && v.token && call({ action: 'a.stats', token: v.token }).ok);
+  t('sec: code single use', !call({ action: 'admin.verify', tid: r1.tid, code }).ok);
+  t('sec: admin login alert sent', g.tgOut.slice(n0).some(m => /Admin paneliga kirildi/.test(m.text)));
+  // begona qurilmadan parol tanlash adminni bloklamaydi
+  for (let i = 0; i < 12; i++) call({ action: 'admin.login', password: 'xato' + i, cl: { ua: 'curl/8', dev: 'hacker' } });
+  t('sec: attacker device limited', /ko'p/.test(call({ action: 'admin.login', password: 'admin-parol-123', cl: { dev: 'hacker' } }).error));
+  t('sec: real admin device still works', call({ action: 'admin.login', password: 'admin-parol-123', cl: { dev: 'devB' } }).need2fa === true);
+  t('sec: admin fail alert', g.tgOut.slice(n0).some(m => /Admin paroli noto'g'ri/.test(m.text)));
+  t('sec: unlink', call({ action: 'a.security.unlink', token: v.token }).ok && call({ action: 'admin.login', password: 'admin-parol-123', cl: { dev: 'devC' } }).token);
+  // 90 kundan eski yozuvlar tozalanadi
+  C.withLock(() => { const x = C.rows('Security')[0]; x.at = '2020-01-01T00:00:00Z'; C.save('Security', x); });
+  const before = C.rows('Security').length; C.MEMO = {}; C.secCleanup(); C.MEMO = {};
+  t('sec: cleanup old', C.rows('Security').length === before - 1);
+  t('sec: no formula injection', g.FORMULA_HITS.length === 0);
+  g.props.delete('TG_TOKEN'); g.props.delete('TG_BOT'); g.props.delete('ADMIN_TG');
+}
+
 // --- parol almashtirish ---
 r = call({ action: 'password', token: A, old: 'parol123', password: 'yangiparol1' });
 t('password change gives new token, old invalid', r.ok && !call({ action: 'me', token: A }).ok && call({ action: 'me', token: r.token }).ok);

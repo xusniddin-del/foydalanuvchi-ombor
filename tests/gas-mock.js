@@ -22,6 +22,7 @@ function makeSheet(name) {
     setFrozenRows: () => sh,
     appendRow: (vals) => { const r = sh.getLastRow(); data[r] = vals.map(v => (v === undefined ? '' : unq(v))); return sh; },
     deleteRow: (r) => { data.splice(r - 1, 1); return sh; },
+    deleteRows: (r, n) => { data.splice(r - 1, n); return sh; },
     getRange: (r, c, nr = 1, nc = 1) => {
       const rng = {
         getValues: () => { const out = []; for (let i = 0; i < nr; i++) { const row = data[r - 1 + i] || []; const o = []; for (let j = 0; j < nc; j++) o.push(row[c - 1 + j] === undefined ? '' : row[c - 1 + j]); out.push(o); } return out; },

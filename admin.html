@@ -56,6 +56,10 @@
     .mbar .icon-btn { background: rgba(255,255,255,.1); color: #fff; }
   }
 
+  /* Xavfsizlik */
+  .sec-li { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,.06); color: var(--ink-2); }
+  @media (max-width: 560px) { .sec-li { grid-template-columns: 1fr; gap: 4px; } }
+
   /* Avto-SMS */
   .sms-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: start; }
   .sms-top { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 18px; }
@@ -201,14 +205,35 @@
       <p class="hint">Parol Google Sheets'dagi "Vector → Admin parolini o'rnatish" menyusida o'rnatiladi.</p></form></div>`;
     document.getElementById('lf').onsubmit = e => {
       e.preventDefault(); const f = e.currentTarget;
-      busy(f.querySelector('[type=submit]'), async () => { const r = await VX.call('admin.login', { password: f.p.value }); VX.setAdminToken(r.token); shell(); })
-        .catch(err => { const er = f.querySelector('.err'); er.textContent = err.message; er.hidden = false; });
+      busy(f.querySelector('[type=submit]'), async () => {
+        const r = await VX.call('admin.login', { password: f.p.value });
+        if (r.need2fa) return codeStep(r.tid);
+        VX.setAdminToken(r.token); shell();
+      }).catch(err => { const er = f.querySelector('.err'); er.textContent = err.message; er.hidden = false; });
     };
+    // 2-bosqich: Telegramga kelgan kod
+    function codeStep(tid) {
+      const f = document.getElementById('lf');
+      f.innerHTML = `<a class="logo" href="index.html"><img src="assets/img/vector-logo.png" alt=""><span>VECTOR</span></a>
+        <h1 style="font-size:24px;margin-top:8px">Telegram kodi</h1>
+        <p class="muted" style="margin:0">Telegramingizga 6 xonali kod yuborildi. 5 daqiqa amal qiladi.</p>
+        <label class="field"><span>Kod</span><input class="input" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required style="font-size:24px;letter-spacing:.3em;text-align:center"></label>
+        <div class="err" hidden></div>
+        <button class="btn btn-primary btn-lg" type="submit">Tasdiqlash</button>
+        <button class="btn btn-plain" type="button" id="back">← Parolga qaytish</button>`;
+      f.code.focus();
+      document.getElementById('back').onclick = () => loginScreen();
+      f.onsubmit = e => {
+        e.preventDefault();
+        busy(f.querySelector('[type=submit]'), async () => { const r = await VX.call('admin.verify', { tid, code: f.code.value }); VX.setAdminToken(r.token); shell(); })
+          .catch(err => { if (err.code === 'expired') return loginScreen(err.message); const er = f.querySelector('.err'); er.textContent = err.message; er.hidden = false; f.code.select(); });
+      };
+    }
   }
 
   // ================= QOBIQ =================
   const NAV = [['panel', 'Bosh panel', 'chart'], ['oquvchilar', "O'quvchilar", 'users'], ['tolovlar', "To'lovlar", 'card'], ['kurslar', 'Kurslar va darslar', 'book'],
-    ['dokon', "Do'kon", 'shop'], ['buyurtmalar', 'Buyurtmalar', 'box'], ['coinlar', 'Coinlar tarixi', 'coin'], ['arizalar', 'Sardor arizalari', 'users'], ['donatlar', 'Donatlar', 'coin'], ['takliflar', 'Takliflar (promokod)', 'star'], ['xabar', 'Telegram xabar', 'tg'], ['sms', 'Avto-SMS', 'phone'], ['tariflar', 'Tariflar', 'star'], ['sozlamalar', 'Sozlamalar', 'settings']];
+    ['dokon', "Do'kon", 'shop'], ['buyurtmalar', 'Buyurtmalar', 'box'], ['coinlar', 'Coinlar tarixi', 'coin'], ['arizalar', 'Sardor arizalari', 'users'], ['donatlar', 'Donatlar', 'coin'], ['takliflar', 'Takliflar (promokod)', 'star'], ['xabar', 'Telegram xabar', 'tg'], ['sms', 'Avto-SMS', 'phone'], ['xavfsizlik', 'Xavfsizlik', 'shield'], ['tariflar', 'Tariflar', 'star'], ['sozlamalar', 'Sozlamalar', 'settings']];
   const GRP = { 0: 'Asosiy', 3: "Ta'lim va do'kon", 7: 'Jamoa', 10: 'Sozlash' };
   function shell() {
     root.innerHTML = `<div class="mbar"><button class="icon-btn" id="mb" aria-label="Menyu">${icon('menu')}</button><b>Vector Admin</b></div>
@@ -221,7 +246,7 @@
     document.getElementById('out').onclick = async e => { e.preventDefault(); try { await call('logout', { token: VX.adminToken() }); } catch (_) {} VX.setAdminToken(null); loginScreen(); };
     window.onhashchange = go; go();
   }
-  const pages = { panel: pPanel, oquvchilar: pUsers, tolovlar: pPayments, kurslar: pCourses, dokon: pProducts, buyurtmalar: pOrders, coinlar: pCoinLog, arizalar: pApps, donatlar: pDonations, takliflar: pRefs, xabar: pBroadcast, sms: pSms, tariflar: pPlans, sozlamalar: pSettings };
+  const pages = { panel: pPanel, oquvchilar: pUsers, tolovlar: pPayments, kurslar: pCourses, dokon: pProducts, buyurtmalar: pOrders, coinlar: pCoinLog, arizalar: pApps, donatlar: pDonations, takliflar: pRefs, xabar: pBroadcast, sms: pSms, xavfsizlik: pSecurity, tariflar: pPlans, sozlamalar: pSettings };
   async function go(silent) {
     const name = (location.hash.slice(1) || 'panel').split('/')[0], fn = pages[name] || pPanel;
     if (silent === true) {
@@ -334,6 +359,7 @@
         <form class="stack" id="fc" style="gap:8px"><b>Coin berish / ayirish</b><div class="two"><input class="input" name="amount" type="number" placeholder="Masalan: 50 yoki -20" required><input class="input" name="reason" placeholder="Sabab (masalan: Uy vazifasi)"></div><button class="btn btn-accent">Coinni qo'llash</button></form>
         <form class="stack" id="fs" style="gap:8px"><b>Obuna (qo'lda)</b><div class="two"><select class="select" name="addDays"><option value="30">+30 kun</option><option value="90">+90 kun</option><option value="365">+365 kun</option><option value="7">+7 kun</option></select><input class="input" name="plan" placeholder="Tarif nomi" value="${esc(u.plan || 'Oylik')}"></div>
           <div class="row"><button class="btn btn-primary">Obunani uzaytirish</button>${u.active ? '<button type="button" class="btn btn-danger" id="endSub">Obunani to\'xtatish</button>' : ''}</div></form>
+        <div class="stack" style="gap:8px"><b>Qayerdan kirgan</b><div id="ulog" class="muted" style="font-size:13.5px">Yuklanmoqda…</div></div>
         <div class="stack" style="gap:8px"><b>SMS</b><div class="row wrap-row"><button class="btn btn-soft" id="usms">${icon('phone')} SMS yuborish</button>
           <label class="sms-agree"><input type="checkbox" id="nosms" ${u.sms === false ? 'checked' : ''}><span>Avto-SMS yuborilmasin</span></label></div></div>
         <div class="stack" style="gap:8px"><b>Hisob</b><div class="row wrap-row"><button class="btn btn-ghost" id="rp">Yangi parol berish</button><button class="btn ${u.status === 'blocked' ? 'btn-primary' : 'btn-danger'}" id="bl">${u.status === 'blocked' ? 'Blokdan chiqarish' : 'Bloklash'}</button></div></div>
@@ -342,6 +368,11 @@
     el.querySelector('#fc').onsubmit = e => { e.preventDefault(); const d = form2obj(e.currentTarget); busy(e.currentTarget.querySelector('button'), () => call('a.coins', { id: u.id, amount: Number(d.amount), reason: d.reason }).then(() => done('Coin qo\'llandi'))).catch(err => toast(err.message, 'error')); };
     el.querySelector('#fs').onsubmit = e => { e.preventDefault(); const d = form2obj(e.currentTarget); busy(e.currentTarget.querySelector('button'), () => call('a.user', { id: u.id, addDays: Number(d.addDays), plan: d.plan }).then(() => done('Obuna uzaytirildi'))).catch(err => toast(err.message, 'error')); };
     const es = el.querySelector('#endSub'); if (es) es.onclick = async () => { if (await confirmBox("Obunani hozir to'xtatasizmi?", "To'xtatish", true)) call('a.user', { id: u.id, endSub: true }).then(() => done("Obuna to'xtatildi")).catch(err => toast(err.message, 'error')); };
+    raw('a.security', { userId: u.id }).then(r => {
+      const box = el.querySelector('#ulog'); if (!box) return;
+      box.innerHTML = r.items.length ? r.items.slice(0, 6).map(x => `<div class="sec-li"><span class="badge ${SEC_BAD[x.kind] || 'green'}">${esc(x.label)}</span><span>${esc(secDev(x))}${x.ip ? ' · ' + esc(x.ip) : ''}${x.place ? ' · ' + esc(x.place) : ''}</span><span class="muted">${secWhen(x.at)}</span></div>`).join('')
+        + `<a href="#xavfsizlik" style="font-size:13px">Hammasi →</a>` : "Hali yozuv yo'q (jurnal yangi versiyadan boshlab yoziladi).";
+    }).catch(() => { const box = el.querySelector('#ulog'); if (box) box.textContent = '—'; });
     el.querySelector('#usms').onclick = () => { m.close(); smsModal(u); };
     el.querySelector('#nosms').onchange = e => call('a.user', { id: u.id, noSms: e.target.checked })
       .then(() => toast(e.target.checked ? "Bu o'quvchiga avtomatik SMS yuborilmaydi" : 'Avto-SMS yoqildi', 'success')).catch(err => toast(err.message, 'error'));
@@ -727,6 +758,65 @@
     f.text.oninput = upd; upd();
     f.onsubmit = e => { e.preventDefault(); busy(f.querySelector('.btn-primary'), () => call('a.sms.send', u ? { userId: u.id, text: f.text.value } : { phone: f.phone.value, text: f.text.value }))
       .then(() => { toast("Navbatga qo'yildi — telefon bir necha soniyada yuboradi", 'success'); m.close(); if ((location.hash || '').startsWith('#sms')) pSms(); }).catch(err => toast(err.message, 'error')); };
+  }
+
+  // ================= XAVFSIZLIK =================
+  const SEC_BAD = { login_fail: 'red', login_blocked: 'red', admin_fail: 'red', admin_code_fail: 'red', limit: 'red', pw_reset_fail: 'orange' };
+  const secWhen = s => { const d = new Date(s); return isNaN(d) ? '—' : d.toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }); };
+  const secDev = x => [x.device, x.os, x.browser].filter(Boolean).join(' · ') || '—';
+  function secRow(x) {
+    const cls = SEC_BAD[x.kind] || (x.ok ? 'green' : 'gray');
+    return `<tr><td class="muted" style="white-space:nowrap">${secWhen(x.at)}</td><td><span class="badge ${cls}">${esc(x.label)}</span>${x.note ? `<div class="muted" style="font-size:12px;margin-top:4px">${esc(x.note)}</div>` : ''}</td>
+      <td>${x.name ? `<b>${esc(x.name)}</b>` : '—'}${x.phone ? `<div class="muted" style="font-size:12.5px">+998 ${esc(x.phone)}</div>` : ''}</td>
+      <td style="font-size:13.5px">${esc(secDev(x))}</td><td style="font-size:13.5px">${esc(x.ip || '—')}${x.place ? `<div class="muted" style="font-size:12px">${esc(x.place)}</div>` : ''}</td>
+      <td><button class="btn btn-ghost btn-sm" data-sx='${esc(JSON.stringify(x))}'>Batafsil</button></td></tr>`;
+  }
+  function secDetail(x) {
+    const kv = [['Hodisa', x.label], ['Vaqt', secWhen(x.at)], ['Akkaunt', x.name ? x.name + (x.phone ? ' · +998 ' + x.phone : '') : (x.phone ? '+998 ' + x.phone : '—')], ['Qurilma', x.device], ['Tizim', x.os], ['Brauzer', x.browser],
+      ['IP manzil', x.ip], ['Joy / provayder', x.place], ['Ekran', x.screen], ['Til', x.lang], ['Vaqt mintaqasi', x.tz], ['Izoh', x.note], ['User-Agent', x.ua]];
+    modal(`<h2>Batafsil</h2><div class="kv" style="margin:14px 0;word-break:break-word">${kv.map(([k, v]) => `<span>${k}</span><b style="font-weight:600">${esc(v || '—')}</b>`).join('')}</div>
+      <p class="hint">IP, joy va qurilma brauzer orqali aniqlanadi — VPN yoki maxsus dastur ishlatilsa o'zgargan bo'lishi mumkin. Jinoyat bo'lsa, shu ma'lumotlar bilan ichki ishlar organlariga murojaat qiling.</p>
+      <div class="row" style="justify-content:flex-end"><button class="btn btn-primary" data-close>Yopish</button></div>`);
+  }
+  async function pSecurity() {
+    const f = (location.hash.split('/')[1] || '');
+    let r;
+    try { r = await call('a.security', { filter: f }); }
+    catch (e) { if (/Noma'lum amal/.test(e.message)) { content.innerHTML = head('Xavfsizlik') + `<div class="card pad"><b>Server hali yangilanmagan.</b><p class="muted">Apps Script'dagi Code.gs ni yangilab, Deploy → New version qiling.</p></div>`; return; } throw e; }
+    content.innerHTML = head('Xavfsizlik', 'Kim, qachon, qaysi qurilmadan kirdi yoki kirishga urindi') + `
+      <div class="sms-top">
+        <section class="card pad stack" style="gap:10px"><div class="ph2"><h2>Admin uchun Telegram kodi</h2><span class="badge ${r.tg ? 'green' : 'orange'}">${r.tg ? '✓ Yoqilgan' : "O'chiq"}</span></div>
+          <p class="muted" style="margin:0">${r.tg ? "Admin paneliga kirishda parol bilan birga Telegramingizga kelgan kod ham so'raladi. Shubhali urinishlar haqida darhol xabar keladi." : "Yoqing: parolni bilib olgan odam ham Telegramingizdagi kodsiz kira olmaydi. Shubhali urinishlar haqida darhol xabar keladi."}</p>
+          <div class="row wrap-row">${r.tg ? `<button class="btn btn-ghost btn-sm" id="tgOff">O'chirish</button>` : `<button class="btn btn-primary" id="tgOn">${icon('tg')} Telegramni bog'lash</button>`}</div>
+          <p class="hint" style="margin:0">Telegramga kira olmay qolsangiz: Google jadval → Vector → «Admin Telegram kodini o'chirish (favqulodda)».</p></section>
+        <section class="card pad stack" style="gap:10px"><div class="ph2"><h2>Oxirgi 24 soat</h2></div>
+          <div class="sms-stats" style="grid-template-columns:1fr 1fr"><div><b>${r.today.logins}</b><span>Muvaffaqiyatli kirish</span></div><div><b style="color:${r.today.fails ? 'var(--red)' : 'inherit'}">${r.today.fails}</b><span>Muvaffaqiyatsiz urinish</span></div></div></section>
+      </div>
+      <div class="row wrap-row" style="margin-bottom:12px">${[['', 'Hammasi'], ['fail', 'Muvaffaqiyatsiz'], ['admin', 'Admin']].map(([k, t]) => `<a class="btn ${k === f ? 'btn-primary' : 'btn-soft'} btn-sm" href="#xavfsizlik${k ? '/' + k : ''}">${t}</a>`).join('')}</div>
+      <div class="table-wrap"><table class="t"><thead><tr><th>Vaqt</th><th>Hodisa</th><th>Akkaunt</th><th>Qurilma</th><th>IP / joy</th><th></th></tr></thead><tbody>
+        ${r.items.map(secRow).join('') || '<tr><td colspan="6" class="muted" style="text-align:center;padding:30px">Hozircha yozuv yo\'q</td></tr>'}</tbody></table></div>
+      <p class="hint" style="margin-top:10px">Oxirgi 300 ta yozuv. 90 kundan eskilari o'zi o'chiriladi.</p>`;
+    content.querySelectorAll('[data-sx]').forEach(b => b.onclick = () => secDetail(JSON.parse(b.dataset.sx)));
+    const on = document.getElementById('tgOn');
+    if (on) on.onclick = () => busy(on, async () => {
+      const x = await call('a.security.link');
+      const w = window.open(x.link, '_blank');
+      const m = modal(`<h2>Telegramni bog'lash</h2><p class="muted">Ochilgan botda <b>«Start»</b> tugmasini bosing. Havola 10 daqiqa amal qiladi.</p>
+        <div class="row wrap-row" style="margin:14px 0"><a class="btn btn-primary" href="${esc(x.link)}" target="_blank" rel="noopener">${icon('tg')} Botni ochish</a></div>
+        <p class="hint" id="tgWait">Kutilmoqda…</p><div class="row" style="justify-content:flex-end"><button class="btn btn-plain" data-close>Yopish</button></div>`);
+      const at = ROUTE, poll = async () => {
+        if (at !== ROUTE || !document.getElementById('tgWait')) return;
+        try { RC.clear(); const s = await raw('a.security', { filter: 'admin' }); if (s.tg) { m.close(); toast("Telegram bog'landi — endi kirishda kod so'raladi", 'success'); return pSecurity(); } } catch (_) {}
+        setTimeout(poll, 3000);
+      };
+      setTimeout(poll, 3000);
+      if (!w) return;
+    }).catch(err => toast(err.message, 'error'));
+    const off = document.getElementById('tgOff');
+    if (off) off.onclick = async () => {
+      if (!await confirmBox("Telegram kodi o'chirilsa, admin paneliga faqat parol bilan kiriladi. Davom etasizmi?", "O'chirish", true)) return;
+      call('a.security.unlink').then(() => { toast("O'chirildi", 'success'); pSecurity(); }).catch(err => toast(err.message, 'error'));
+    };
   }
 
   // ================= TARIFLAR =================

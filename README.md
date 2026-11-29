@@ -165,6 +165,14 @@ Server qismi `backend/Code.gs` ichida. Uni yangilab, **New version → Deploy** 
 - O'quvchi kabinetda SMS'ni o'chirib qo'yishi mumkin; admin ham o'quvchi sahifasida «Avto-SMS yuborilmasin» qiladi.
 - Navbat va telefonlar jadvalda: `SmsQueue`, `SmsDevices` varaqlari (o'zi yaratiladi).
 
+## 7-qadam. Xavfsizlik (kirishlar jurnali va admin Telegram kodi)
+- **Kirishlar jurnali** (`Security` varag'i, o'zi yaratiladi): har bir kirish, noto'g'ri parol, bloklangan akkaunt urinishi, ro'yxatdan o'tish va parol tiklash — vaqt, akkaunt, qurilma, tizim, brauzer, IP va taxminiy joy bilan. 90 kundan eskilari o'zi o'chadi. Admin → **Xavfsizlik**, o'quvchi oynasida «Qayerdan kirgan».
+- **Admin Telegram kodi:** Admin → Xavfsizlik → «Telegramni bog'lash» → botda Start. Keyin kirishda parol + Telegramga kelgan 6 xonali kod so'raladi.
+- **Ogohlantirishlar** admin Telegramiga keladi: admin kirdi, admin paroli noto'g'ri, kod 3 marta noto'g'ri, bir akkauntga 5 marta noto'g'ri parol, bloklangan akkaunt urinishi, parol tanlash bloklandi.
+- Telegramga kira olmay qolsangiz: jadvalda Vector → «Admin Telegram kodini o'chirish (favqulodda)».
+- Begona qurilmadan parol tanlash faqat o'sha qurilmani bloklaydi — sizning kirishingiz yopilib qolmaydi.
+- IP va joy brauzer orqali aniqlanadi (ipapi.co), VPN ishlatilsa o'zgargan bo'ladi.
+
 ## Ko'p foydalanuvchi bo'lsa qotmaydimi?
 
 - **GitHub Pages** — sahifalar CDN orqali beriladi, minglab kirishni bemalol ko'taradi.
@@ -185,7 +193,7 @@ Server qismi `backend/Code.gs` ichida. Uni yangilab, **New version → Deploy** 
 ## Kompyuterda sinash (dasturchilar uchun)
 
 ```bash
-node tests/api.test.js        # server testlari (172 ta)
+node tests/api.test.js        # server testlari (194 ta)
 node tests/worker.test.mjs    # Click/Payme va Telegram testlari (25 ta)
 node tests/server.js          # http://127.0.0.1:8787 — taqlid qilingan baza bilan sayt (admin paroli: admin-parol-123; TC=1 — TezCheck rejimi)
 python3 tests/e2e.py          # brauzer testi (server ishlab turgan bo'lishi kerak)
