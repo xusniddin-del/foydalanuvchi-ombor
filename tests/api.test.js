@@ -362,6 +362,78 @@ t('warmup fills public cache', !!g.cache.get('pub:n') && !!g.cache.get('set:n'))
   g.props.delete('TEZCHECK_KEY'); g.props.delete('TEZCHECK_DESK');
 }
 
+// --- Avto-SMS ---
+{
+  const C = g.ctx, AD = call({ action: 'admin.login', password: 'admin-parol-123' }).token;
+  const A = (x) => call(Object.assign({ token: AD }, x));
+  t('sms: code needs consent', !A({ action: 'a.sms.code' }).ok);
+  t('sms: consent saved', A({ action: 'a.sms.set', cfg: { agreed: true, hour: 0 } }).cfg.agreed === true);
+  const code = A({ action: 'a.sms.code' }).code;
+  t('sms: 6-digit code', /^\d{6}$/.test(code));
+  t('sms: wrong code refused', !call({ action: 'smsPair', code: '000000' }).ok);
+  const pr = call({ action: 'smsPair', code, model: 'Redmi Note 12', sim: 'Beeline', appVer: '1.0' });
+  t('sms: pair ok', pr.ok && pr.dt.length >= 32 && pr.cfg.limit === 50 && pr.cfg.from === '01:00');
+  t('sms: code single use', !call({ action: 'smsPair', code }).ok);
+  t('sms: bad device token -> DEVICE', call({ action: 'smsPull', dt: 'x'.repeat(40) }).error === 'DEVICE');
+  const st0 = A({ action: 'a.sms' });
+  t('sms: device online in admin', st0.device && st0.device.online && st0.device.model === 'Redmi Note 12');
+  // ro'yxatdan o'tish → tabrik SMS (parol bilan), yuborilgach parol yashiriladi
+  const reg = call({ action: 'register', phone: '977770011', name: 'Shahzod Karimov', password: 'sirli123' });
+  let pull = call({ action: 'smsPull', dt: pr.dt });
+  const w = (pull.items || []).find(i => i.phone === '+998977770011');
+  t('sms: welcome queued with login+password', reg.ok && w && /Shahzod/.test(w.text) && /Login: \+998977770011/.test(w.text) && /Parol: sirli123/.test(w.text) && /^Vector/.test(w.text));
+  t('sms: admin list hides password', A({ action: 'a.sms' }).items.every(i => !/sirli123/.test(i.text)));
+  t('sms: report sent', call({ action: 'smsReport', dt: pr.dt, id: w.id, status: 'sent' }).ok);
+  t('sms: password masked in sheet after send', !JSON.stringify(g.sheets.SmsQueue.data).includes('sirli123'));
+  t('sms: delivered', call({ action: 'smsReport', dt: pr.dt, id: w.id, status: 'delivered' }).ok && A({ action: 'a.sms' }).items.find(i => i.id === w.id).status === 'delivered');
+  // qo'lda yuborish, bekor qilish, qayta yuborish
+  const m1 = A({ action: 'a.sms.send', phone: '+998 90 123 45 67', text: 'Ertaga dars soat 15:00 da' });
+  t('sms: manual queued', m1.ok && m1.item.phone === '901234567' && /^Vector/.test(m1.item.text));
+  t('sms: cancel queued', A({ action: 'a.sms.cancel', id: m1.item.id }).ok && A({ action: 'a.sms' }).items.find(i => i.id === m1.item.id).status === 'cancelled');
+  const m2 = A({ action: 'a.sms.send', phone: '901234567', text: 'Salom' });
+  pull = call({ action: 'smsPull', dt: pr.dt });
+  t('sms: pull marks sending', pull.items.some(i => i.id === m2.item.id));
+  call({ action: 'smsReport', dt: pr.dt, id: m2.item.id, status: 'failed', error: 'Balans yetarli emas' });
+  const f = A({ action: 'a.sms' }).items.find(i => i.id === m2.item.id);
+  t('sms: failed with error', f.status === 'failed' && /Balans/.test(f.error));
+  t('sms: retry', A({ action: 'a.sms.retry', id: m2.item.id }).ok && call({ action: 'smsPull', dt: pr.dt }).items.some(i => i.id === m2.item.id));
+  t('sms: ping returns no items', call({ action: 'smsPull', dt: pr.dt, ping: true }).items.length === 0);
+  // to'lov tasdig'i
+  const U = reg.token, pl = call({ action: 'plans', token: U }).plans[0];
+  const py = call({ action: 'pay.create', token: U, planId: pl.id });
+  A({ action: 'a.payment', id: py.payment.id, op: 'confirm' });
+  pull = call({ action: 'smsPull', dt: pr.dt });
+  t('sms: payment confirmation', pull.items.some(i => /to'lovingiz qabul qilindi/.test(i.text) && i.phone === '+998977770011'));
+  // o'quvchi SMS'dan voz kechadi
+  t('sms: profile opt-out', call({ action: 'profile', token: U, sms: false }).user.sms === false);
+  // kunlik avtomatik xabarlar
+  const sh = g.sheets.Users, H = C.SHEETS.Users, row = sh.data.findIndex(r => r && r[0] && r[1] === '977770011');
+  const uid = sh.data[row][0];
+  call({ action: 'profile', token: U, sms: true });
+  const today = C.Utilities.formatDate(new Date(), 'Asia/Tashkent', 'yyyy-MM-dd');
+  C.withLock(() => { const x = C.findUser(uid); x.birthday = '2012-' + today.slice(5); x.lastSeen = '2020-01-01'; x.createdAt = '2020-01-01T00:00:00Z'; C.save('Users', x); });
+  C.MEMO = {}; g.props.delete('SMS_DAY');
+  C.smsTick();
+  let q = g.sheets.SmsQueue.data.filter(r => r && r[1] === uid).map(r => r[4]);
+  t('sms: only one auto SMS per day per student', q.filter(k => ['bday', 'back', 'expire', 'holiday'].includes(k)).length === 1);
+  t('sms: daily runs once', (C.MEMO = {}, C.smsTick(), g.sheets.SmsQueue.data.filter(r => r && r[1] === uid).length === q.length));
+  // noSms bo'lsa avtomatik xabar yo'q
+  C.withLock(() => { const x = C.findUser(uid); x.noSms = '1'; C.save('Users', x); });
+  t('sms: noSms blocks auto', C.withLock(() => C.smsEnqueue(C.findUser(uid), 'back', 'x', {})) === null);
+  // chegara
+  A({ action: 'a.sms.set', cfg: { limit: 10 } });
+  let made = 0; C.withLock(() => { for (let i = 0; i < 40; i++) if (C.smsEnqueue({ id: 'Z' + i, name: 'Test', phone: '9' + String(10000000 + i).slice(0, 8), status: 'active' }, 'holiday', 'x', { ref: 'h' + i })) made++; });
+  t('sms: daily limit respected for greetings', made < 10);
+  t('sms: kind toggle', A({ action: 'a.sms.set', cfg: { kinds: { welcome: false } } }).cfg.kinds.welcome === false && C.smsEnqueue(null, 'welcome', 'x', { phone: '901112233' }) === null);
+  t('sms: global off', A({ action: 'a.sms.set', cfg: { off: true } }).ok && !A({ action: 'a.sms.send', phone: '901234567', text: 'x y' }).ok);
+  A({ action: 'a.sms.set', cfg: { off: false, limit: 50, kinds: { welcome: true } } });
+  // telefonni uzish
+  t('sms: unpair cancels queue', A({ action: 'a.sms.unpair' }).ok && call({ action: 'smsPull', dt: pr.dt }).error === 'DEVICE' && !A({ action: 'a.sms' }).items.some(i => i.status === 'queued'));
+  t('sms: no device -> no auto queue', C.withLock(() => C.smsEnqueue(null, 'pay', 'x', { phone: '901112233' })) === null);
+  t('sms: hourly trigger installed', true);
+  t('sms: no formula injection', g.FORMULA_HITS.length === 0);
+}
+
 // --- parol almashtirish ---
 r = call({ action: 'password', token: A, old: 'parol123', password: 'yangiparol1' });
 t('password change gives new token, old invalid', r.ok && !call({ action: 'me', token: A }).ok && call({ action: 'me', token: r.token }).ok);

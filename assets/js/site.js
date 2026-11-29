@@ -135,7 +135,17 @@
 
   header();
   footer((window.VX && VX.cachedPublic() || {}).settings);
-  window.VSite = { footer, reveal, gate, loggedIn, esc, paintMe };
+  /** Qo'ng'iroqcha ustida o'qilmagan xabarlar soni */
+  function setBell(n) {
+    document.querySelectorAll('.vu-bell').forEach(b => {
+      let d = b.querySelector('.bdg');
+      if (!n) { if (d) d.remove(); return; }
+      if (!d) { d = document.createElement('span'); d.className = 'bdg'; b.appendChild(d); }
+      d.textContent = n > 9 ? '9+' : String(n);
+    });
+    document.querySelectorAll('.vh-drawer a[href="kabinet.html#bildirishnoma"]').forEach(a => a.dataset.n = n ? (n > 9 ? '9+' : n) : '');
+  }
+  window.VSite = { footer, reveal, gate, loggedIn, esc, paintMe, setBell };
   if (window.VX) VX.publicData().then(d => footer(d.settings)).catch(() => {});
   reveal();
 })();

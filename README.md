@@ -145,6 +145,26 @@ Ulash:
 
 > Bot ulanmaguncha sayt eski usulda ishlaydi: ro'yxatdan o'tishda telefon raqam formada so'raladi, parolni tiklash uchun admin Telegram'i ko'rsatiladi.
 
+## 6-qadam. Avto-SMS (o'z SIM kartangizdan)
+SMS'lar sizning telefoningizdagi SIM kartadan avtomatik ketadi. Pullik SMS-shlyuz va qo'shimcha server kerak emas.
+
+Server qismi `backend/Code.gs` ichida. Uni yangilab, **New version → Deploy** qilsangiz bas — trigger (har soatlik tekshiruv) birinchi ulash kodini olganingizda o'zi o'rnatiladi.
+
+| Xabar | Qachon |
+|---|---|
+| Tabrik + login va parol | Ro'yxatdan o'tganda (parol SMS ketgach jadvalda ham yashiriladi) |
+| To'lov tasdig'i | To'lov qabul qilinganda |
+| Obuna tugashi | 3 kun oldin va tugagan kuni |
+| Sizni sog'indik | 7 kun saytga kirmaganda (30 kunda 1 marta) |
+| Tug'ilgan kun | Tug'ilgan kunida |
+| Bayram | Rasmiy bayramlarda; hayitlar sanasini admin paneldan qo'shasiz |
+| To'lov yakunlanmadi | To'lovni boshlab, 2 soatdan beri to'lamaganlarga (1 marta) |
+
+- Avtomatik xabarlar kuniga 1 marta, sozlamadagi soatdan keyin yuboriladi (standart 10:00). Tabrik va to'lov xabari darhol ketadi.
+- Bir o'quvchiga kuniga ko'pi bilan 1 ta avtomatik xabar. Kunlik chegara 10–150 (standart 50).
+- O'quvchi kabinetda SMS'ni o'chirib qo'yishi mumkin; admin ham o'quvchi sahifasida «Avto-SMS yuborilmasin» qiladi.
+- Navbat va telefonlar jadvalda: `SmsQueue`, `SmsDevices` varaqlari (o'zi yaratiladi).
+
 ## Ko'p foydalanuvchi bo'lsa qotmaydimi?
 
 - **GitHub Pages** — sahifalar CDN orqali beriladi, minglab kirishni bemalol ko'taradi.
@@ -165,7 +185,7 @@ Ulash:
 ## Kompyuterda sinash (dasturchilar uchun)
 
 ```bash
-node tests/api.test.js        # server testlari (134 ta)
+node tests/api.test.js        # server testlari (172 ta)
 node tests/worker.test.mjs    # Click/Payme va Telegram testlari (25 ta)
 node tests/server.js          # http://127.0.0.1:8787 — taqlid qilingan baza bilan sayt (admin paroli: admin-parol-123; TC=1 — TezCheck rejimi)
 python3 tests/e2e.py          # brauzer testi (server ishlab turgan bo'lishi kerak)

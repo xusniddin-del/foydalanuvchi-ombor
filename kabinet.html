@@ -711,18 +711,22 @@
   }
 
   // ================= BILDIRISHNOMALAR =================
+  const MK = { yangilik: ['campaign', 'Yangilik'], eslatma: ['schedule', 'Eslatma'], tolov: ['credit_card', "To'lov"] };
+  function bell(r) { if (r && window.VSite && VSite.setBell) VSite.setBell(r.unread || 0); }
   async function pNotif() {
-    const [c, o, p] = await Promise.all([swr('coins'), swr('orders'), swr('payments')]);
+    const [c, o, p, ib] = await Promise.all([swr('coins'), swr('orders'), swr('payments'), swr('inbox').catch(() => ({ messages: [], unread: 0 }))]);
+    if (ib.unread) { call('inbox.seen').then(() => { drop('inbox'); bell({ unread: 0 }); }).catch(() => {}); }
     setCoins(c.coins);
     const T = { quiz: ['quiz', "Test uchun coin"], birthday: ['cake', "Tug'ilgan kun sovg'asi 🎂"], admin: ['military_tech', 'Ustozdan coin'], order: ['shopping_bag', 'Xarid'], refund: ['undo', 'Coin qaytarildi'] };
     const PS = { pending: "kutilmoqda", paid: "qabul qilindi ✅", cancelled: "bekor qilindi" };
     const items = [
+      ...ib.messages.map(m => ({ at: m.at, ic: (MK[m.kind] || MK.yangilik)[0], t: m.title || (MK[m.kind] || MK.yangilik)[1], s: m.text, msg: 1 })),
       ...c.history.map(h => ({ at: h.at, ic: (T[h.type] || ['paid'])[0], t: `${h.amount > 0 ? '+' : ''}${sum(h.amount)} coin — ${(T[h.type] || ['', ''])[1]}`, s: h.reason })),
       ...o.orders.map(x => ({ at: x.at, ic: 'redeem', t: `Buyurtma: ${x.product} × ${x.qty}`, s: (OST[x.status] || OST.yangi)[1] })),
       ...p.payments.map(x => ({ at: x.paidAt || x.createdAt, ic: 'credit_card', t: `To'lov: ${x.plan} — ${fmt(x.amount)}`, s: PS[x.status] || x.status }))
     ].filter(x => x.at).sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 60);
     view.innerHTML = `<div class="k-notif"><div class="k-nh"><a href="#kurslar" aria-label="Orqaga">${ms('arrow_back_ios_new')}</a><h1>Bildirishnoma</h1><span>${ms('done_all')}</span></div>
-      <div class="k-card" style="padding:${items.length ? '6px 22px' : '0'}">${items.map(x => `<div class="k-ni"><i>${ms(x.ic, 1)}</i><div><b>${esc(x.t)}</b>${x.s ? `<small style="display:block">${esc(x.s)}</small>` : ''}<small>${dateTime(x.at)}</small></div></div>`).join('')
+      <div class="k-card" style="padding:${items.length ? '6px 22px' : '0'}">${items.map(x => `<div class="k-ni"><i>${ms(x.ic, 1)}</i><div><b>${esc(x.t)}</b>${x.s ? `<small style="display:block${x.msg ? ';white-space:pre-line;color:var(--k-ink);font-size:14px;line-height:1.5;margin:3px 0' : ''}">${esc(x.s)}</small>` : ''}<small>${dateTime(x.at)}</small></div></div>`).join('')
         || `<div class="k-empty">${ms('notifications', 1).replace('class="ms f"', 'class="ms f" style="font-size:44px;color:#C3CEDF"')}<span>Hozircha bildirishnoma yo'q</span></div>`}</div></div>`;
   }
 
@@ -949,6 +953,7 @@
   go();
   loadMe().then(() => {
     setTimeout(prefetch, 1500);
+    call('inbox').then(bell).catch(() => {});
     let later = false; try { later = !!sessionStorage.getItem('vx_pf_later'); } catch (_) {}
     if (missing(ME) && !later) setTimeout(askProfile, 900);
   }).catch(e => { authFail(e); });
