@@ -172,6 +172,8 @@ Server qismi `backend/Code.gs` ichida. Uni yangilab, **New version → Deploy** 
 - Telegramga kira olmay qolsangiz: jadvalda Vector → «Admin Telegram kodini o'chirish (favqulodda)».
 - Begona qurilmadan parol tanlash faqat o'sha qurilmani bloklaydi — sizning kirishingiz yopilib qolmaydi.
 - IP va joy brauzer orqali aniqlanadi (ipapi.co), VPN ishlatilsa o'zgargan bo'ladi.
+- **Faol qurilmalar:** o'quvchi kabinetda (Profil → Qurilmalar) akkaunti ochiq turgan qurilmalarni ko'radi va chiqarib yuboradi. Admin → Xavfsizlik'da har bir akkaunt nechta qurilmada ochiqligi; 3 va undan ko'p bo'lsa ogohlantirish.
+- **Admin kirishida aniq joylashuv (GPS):** standart yoqilgan — brauzer joylashuvni so'raydi, ruxsat berilmasa kirib bo'lmaydi; joylashuv xaritada jurnalga va Telegramga keladi. Xavfsizlik bo'limida o'chirish mumkin.
 
 ## Ko'p foydalanuvchi bo'lsa qotmaydimi?
 
@@ -193,7 +195,7 @@ Server qismi `backend/Code.gs` ichida. Uni yangilab, **New version → Deploy** 
 ## Kompyuterda sinash (dasturchilar uchun)
 
 ```bash
-node tests/api.test.js        # server testlari (194 ta)
+node tests/api.test.js        # server testlari (211 ta)
 node tests/worker.test.mjs    # Click/Payme va Telegram testlari (25 ta)
 node tests/server.js          # http://127.0.0.1:8787 — taqlid qilingan baza bilan sayt (admin paroli: admin-parol-123; TC=1 — TezCheck rejimi)
 python3 tests/e2e.py          # brauzer testi (server ishlab turgan bo'lishi kerak)

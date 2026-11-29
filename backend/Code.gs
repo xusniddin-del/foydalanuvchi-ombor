@@ -22,8 +22,8 @@ var MAX_PENDING_PAYMENTS = 5;
 
 var SHEETS = {
   Users: ['id', 'phone', 'name', 'avatar', 'birthday', 'region', 'school', 'grade', 'passHash', 'salt', 'coins', 'plan', 'subEnd', 'status', 'createdAt', 'lastLogin', 'theme', 'bdayYear', 'tgId', 'remindAt', 'remindN', 'subRemind', 'refCode', 'refBy', 'refPaid', 'lastSeen', 'noSms'],
-  Sessions: ['token', 'userId', 'role', 'expires'],
-  Security: ['id', 'at', 'kind', 'ok', 'userId', 'name', 'phone', 'ip', 'place', 'device', 'os', 'browser', 'ua', 'screen', 'lang', 'tz', 'note'],
+  Sessions: ['token', 'userId', 'role', 'expires', 'createdAt', 'lastSeen', 'device', 'os', 'browser', 'ip', 'place'],
+  Security: ['id', 'at', 'kind', 'ok', 'userId', 'name', 'phone', 'ip', 'place', 'device', 'os', 'browser', 'ua', 'screen', 'lang', 'tz', 'note', 'geo'],
   SmsDevices: ['id', 'token', 'model', 'sim', 'appVer', 'lastPing', 'status', 'createdAt'],
   SmsQueue: ['id', 'userId', 'phone', 'name', 'kind', 'ref', 'text', 'source', 'status', 'attempts', 'error', 'createdAt', 'pickedAt', 'sentAt', 'deliveredAt', 'updatedAt'],
   Plans: ['id', 'name', 'months', 'price', 'features', 'popular', 'active', 'order', 'oldPrice'],
@@ -82,7 +82,9 @@ function doGet() {
 }
 
 function doPost(e) {
-  if (e && e.parameter && e.parameter.tg) return out(tgWebhook(e));
+  // Telegram: ContentService javobi 302 (yo'naltirish) bilan qaytadi — Telegram buni xato deb, xabarni qayta-qayta yuboradi
+  // va keyingi xabarlar navbatda qolib ketadi (bot sekinlashadi). HtmlService esa to'g'ridan-to'g'ri 200 qaytaradi.
+  if (e && e.parameter && e.parameter.tg) { tgWebhook(e); return HtmlService.createHtmlOutput('ok'); }
   var req;
   try { req = JSON.parse((e && e.postData && e.postData.contents) || '{}'); } catch (err) { return out({ ok: false, error: "Noto'g'ri so'rov" }); }
   if (req && !req.action && req.data && req.data.bill_id) return out(tcWebhook(req));
@@ -146,7 +148,9 @@ var USER = {
   'ref.apply': apiRefApply,
   'team': apiTeam,
   'team.apply': apiTeamApply,
-  'donate': apiDonate
+  'donate': apiDonate,
+  'sessions': apiSessions,
+  'session.end': apiSessionEnd
 };
 var ADMIN = {
   'a.stats': aStats,
@@ -188,7 +192,11 @@ var ADMIN = {
   'a.sms.unpair': aSmsUnpair,
   'a.security': aSecurity,
   'a.security.link': aSecurityLink,
-  'a.security.unlink': aSecurityUnlink
+  'a.security.unlink': aSecurityUnlink,
+  'a.security.mode': aSecurityMode,
+  'a.sessions': aSessions,
+  'a.security.geo': aSecurityGeo,
+  'a.session.end': aSessionEnd
 };
 var WORKER = {
   'pay.get': wPayGet,
@@ -388,9 +396,11 @@ function hash(pw, salt) {
 
 function newToken() { return (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ''); }
 
-function createSession(userId, role) {
+function createSession(userId, role, req) {
   var hours = role === 'admin' ? ADMIN_SESSION_HOURS : USER_SESSION_DAYS * 24;
-  var s = { token: newToken(), userId: userId, role: role, expires: iso(new Date(Date.now() + hours * 3600e3)) };
+  var c = req ? secClient(req) : {};
+  var s = { token: newToken(), userId: userId, role: role, expires: iso(new Date(Date.now() + hours * 3600e3)), createdAt: iso(), lastSeen: iso(),
+    device: c.device || '', os: c.os || '', browser: c.browser || '', ip: c.ip || '', place: c.place || '' };
   withLock(function () {
     // eskirgan sessiyalarni vaqti-vaqti bilan tozalash
     if (Math.random() < 0.05) {
@@ -478,7 +488,7 @@ function apiRegister(req) {
     smsSafe(function () { smsEnqueue(nu, 'welcome', smsText('welcome', nu, { pw: pw }), { ref: 'welcome:' + nu.id }); });
     return nu;
   });
-  var s = createSession(u.id, 'user');
+  var s = createSession(u.id, 'user', req);
   secLog('register', true, u, req);
   birthdayCheck(u);
   return { ok: true, token: s.token, user: publicUser(findUserFresh(u.id)) };
@@ -490,13 +500,13 @@ function apiLogin(req) {
   var phone = normPhone(req.phone), pw = String(req.password || '');
   if (limited('login:' + phone, 10, 900)) {
     var cL = secLog('limit', false, findByPhone(phone) || { phone: phone }, req, "Bir raqamga 15 daqiqada 10 dan ortiq urinish");
-    if (secCount('lim:' + phone, 60) === 1) secAlert("Bitta akkauntga parol tanlab ko'rilmoqda (bloklandi)", findByPhone(phone) || { phone: phone }, cL);
+    if (secCount('lim:' + phone, 60) === 1) secAlert("Bitta akkauntga parol tanlab ko'rilmoqda (bloklandi)", findByPhone(phone) || { phone: phone }, cL, '', true);
     fail("Urinishlar ko'p. 15 daqiqadan so'ng qayta urinib ko'ring.");
   }
   var u = findByPhone(phone);
   if (!u || !safeEq(hash(pw, u.salt), u.passHash)) {
     var cF = secLog('login_fail', false, u || { phone: phone }, req, u ? '' : "Bunday raqam ro'yxatda yo'q");
-    if (secCount('fail:' + phone, 15) === 5) secAlert("Bir akkauntga 5 marta noto'g'ri parol", u || { phone: phone }, cF);
+    if (secCount('fail:' + phone, 15) === 5) secAlert("Bir akkauntga 5 marta noto'g'ri parol", u || { phone: phone }, cF, '', true);
     fail("Telefon raqam yoki parol noto'g'ri.");
   }
   if (u.status === 'blocked') {
@@ -506,7 +516,7 @@ function apiLogin(req) {
   }
   secLog('login', true, u, req);
   withLock(function () { var x = findUser(u.id); x.lastLogin = iso(); save('Users', x); });
-  var s = createSession(u.id, 'user');
+  var s = createSession(u.id, 'user', req);
   birthdayCheck(u);
   return { ok: true, token: s.token, user: publicUser(findUserFresh(u.id)) };
 }
@@ -524,6 +534,7 @@ function apiLogout(req) {
 
 function apiMe(req, u) {
   if (birthdayCheck(u)) u = findUserFresh(u.id);
+  touchSession(req.token);
   // faollik (Avto-SMS «sizni sog'indik» uchun) — kuniga 1 marta yoziladi
   var dToday = Utilities.formatDate(now(), TZ, 'yyyy-MM-dd');
   if (String(u.lastSeen || '').slice(0, 10) !== dToday) smsSafe(function () { withLock(function () { var x = findUser(u.id); x.lastSeen = dToday; save('Users', x); }); });
@@ -625,7 +636,7 @@ function apiPassword(req, u) {
   if (pw.length < 6) fail("Yangi parol kamida 6 ta belgi bo'lsin.");
   withLock(function () { var x = findUser(u.id); x.salt = newToken().slice(0, 16); x.passHash = hash(pw, x.salt); save('Users', x); });
   dropSessions(u.id);
-  var s = createSession(u.id, 'user');
+  var s = createSession(u.id, 'user', req);
   return { ok: true, token: s.token };
 }
 
@@ -1633,7 +1644,7 @@ function apiRegVerify(req) {
     return nu;
   });
   CacheService.getScriptCache().remove('R:' + rid);
-  var s = createSession(u.id, 'user');
+  var s = createSession(u.id, 'user', req);
   secLog('register', true, u, req, 'Telegram orqali tasdiqlangan');
   tgSend(R.chatId, "🎉 <b>Tabriklaymiz, " + tgEsc(R.name.split(' ')[0]) + "!</b> Siz Vector'da ro'yxatdan o'tdingiz.\n\nKabinetda viloyat, maktab, sinf va tug'ilgan sanangizni kiriting — tug'ilgan kuningizda coin sovg'a qilamiz 🎁\n\nYangiliklar, to'lovlar va parolni tiklash shu botga keladi.", siteBtn('Kabinetni ochish', 'kabinet.html'));
   return { ok: true, token: s.token, user: publicUser(findUserFresh(u.id)) };
@@ -1656,7 +1667,7 @@ function apiPwReset(req) {
   c.remove('P:' + phone);
   secLog('pw_reset', true, u, req);
   dropSessions(u.id);
-  var s = createSession(u.id, 'user');
+  var s = createSession(u.id, 'user', req);
   tgNotify(u, "🔐 Parolingiz yangilandi. Agar buni siz qilmagan bo'lsangiz, darhol admin bilan bog'laning.");
   return { ok: true, token: s.token };
 }
@@ -2212,18 +2223,82 @@ function smsUnpaid() {
   });
 }
 
+// ======================= FAOL QURILMALAR (seanslar) =======================
+// Har bir kirish — alohida seans. O'quvchi kabinetda o'z qurilmalarini ko'radi va boshqalarini chiqarib yuboradi (Telegramdagi kabi).
+// Admin: har bir akkaunt nechta qurilmada ochiqligini ko'radi (akkauntni boshqalarga berish holatlari).
+function sid(token) { return hexOf(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'sid|' + token, Utilities.Charset.UTF_8)).slice(0, 20); }
+function hexOf(b) { return b.map(function (x) { return ('0' + (x & 255).toString(16)).slice(-2); }).join(''); }
+function liveSessions(filter) {
+  var t = Date.now();
+  return rows('Sessions').filter(function (s) { return (Date.parse(s.expires) || 0) > t && (!filter || filter(s)); });
+}
+function sessPub(s, cur) {
+  return { id: sid(s.token), current: !!cur && cur === s.token, role: s.role, device: s.device || "Noma'lum qurilma", os: s.os, browser: s.browser, ip: s.ip, place: s.place,
+    createdAt: s.createdAt, lastSeen: s.lastSeen || s.createdAt };
+}
+/** faollik vaqti — soatiga 1 marta yoziladi (kabinet ochilganda) */
+function touchSession(token) {
+  if (!token) return;
+  var c = CacheService.getScriptCache(), k = 'TS:' + String(token).slice(0, 24);
+  if (c.get(k)) return;
+  c.put(k, '1', 3600);
+  smsSafe(function () { withLock(function () { var s = rows('Sessions').filter(function (x) { return x.token === token; })[0]; if (s) { s.lastSeen = iso(); save('Sessions', s); } }); });
+}
+function sortSess(a, b) { return (Date.parse(b.lastSeen || b.createdAt) || 0) - (Date.parse(a.lastSeen || a.createdAt) || 0); }
+function apiSessions(req, u) {
+  var list = liveSessions(function (s) { return s.userId === u.id && s.role === 'user'; }).sort(sortSess);
+  return { ok: true, sessions: list.map(function (s) { return sessPub(s, req.token); }) };
+}
+function endSessions(pred) {
+  return withLock(function () {
+    var list = rows('Sessions'), c = CacheService.getScriptCache(), n = 0;
+    for (var i = list.length - 1; i >= 0; i--) if (pred(list[i])) { c.remove('S:' + list[i].token); sheet('Sessions').deleteRow(list[i]._row); n++; }
+    delete MEMO.Sessions;
+    return n;
+  });
+}
+function apiSessionEnd(req, u) {
+  var id = String(req.id || ''), others = !!req.others;
+  var n = endSessions(function (s) { return s.userId === u.id && s.role === 'user' && s.token !== req.token && (others || sid(s.token) === id); });
+  if (!others && !n) fail('Qurilma topilmadi yoki allaqachon chiqarilgan.');
+  secLog('session_end', true, u, req, others ? 'Boshqa barcha qurilmalardan chiqarildi (' + n + ' ta)' : 'Bitta qurilma chiqarildi');
+  return { ok: true, ended: n };
+}
+/** admin: akkauntlar bo'yicha faol qurilmalar */
+function aSessions(req) {
+  var uid = String(req.userId || ''), users = {};
+  rows('Users').forEach(function (u) { users[u.id] = u; });
+  var list = liveSessions(function (s) { return s.role === 'user' && (!uid || s.userId === uid); });
+  var by = {};
+  list.forEach(function (s) { (by[s.userId] = by[s.userId] || []).push(s); });
+  var out = Object.keys(by).map(function (k) {
+    var u = users[k] || {}, ss = by[k].sort(sortSess), ips = {};
+    ss.forEach(function (s) { if (s.ip) ips[s.ip] = 1; });
+    return { userId: k, name: u.name || '—', phone: u.phone || '', count: ss.length, ips: Object.keys(ips).length, sessions: ss.map(function (s) { return sessPub(s); }) };
+  }).sort(function (a, b) { return b.count - a.count; });
+  return { ok: true, accounts: out, total: list.length, admins: liveSessions(function (s) { return s.role === 'admin'; }).sort(sortSess).map(function (s) { return sessPub(s, req.token); }) };
+}
+function aSessionEnd(req) {
+  var id = String(req.id || ''), uid = String(req.userId || '');
+  var n = endSessions(function (s) { return s.token !== req.token && ((uid && s.userId === uid && s.role === 'user') || (id && sid(s.token) === id)); });
+  return { ok: true, ended: n };
+}
+
 // ======================= XAVFSIZLIK: kirishlar jurnali va admin Telegram kodi =======================
 // Har bir kirish/urinish Security varag'iga yoziladi: vaqt, akkaunt, IP va joy (brauzer xabar qiladi — taxminiy),
 // qurilma, tizim, brauzer, ekran, til, vaqt mintaqasi. Shubhali holatlar adminning Telegramiga darhol yuboriladi.
-var SEC_KINDS = { login: 'Kirish', login_fail: "Noto'g'ri parol", login_blocked: 'Bloklangan akkaunt kirishga urindi', register: "Ro'yxatdan o'tish",
+var SEC_KINDS = { login: 'Kirish', login_fail: "Noto'g'ri parol", login_blocked: 'Bloklangan akkaunt kirishga urindi', session_end: 'Qurilmadan chiqarildi', register: "Ro'yxatdan o'tish",
   pw_reset: 'Parol tiklandi', pw_reset_fail: "Parolni tiklash — noto'g'ri kod", admin_login: 'Admin kirdi', admin_fail: "Admin — noto'g'ri parol",
-  admin_code_fail: "Admin — noto'g'ri Telegram kodi", admin_code: 'Admin — parol to\'g\'ri, Telegram kodi yuborildi', limit: "Juda ko'p urinish (bloklandi)" };
+  admin_code_fail: "Admin — noto'g'ri Telegram kodi", admin_code: 'Admin — parol to\'g\'ri, Telegram kodi yuborildi', admin_nogeo: 'Admin — joylashuv berilmadi', limit: "Juda ko'p urinish (bloklandi)" };
 
 /** brauzer yuborgan ma'lumot (req.cl) → tozalangan obyekt */
 function secClient(req) {
   var c = (req && req.cl && typeof req.cl === 'object') ? req.cl : {};
   var ua = clip(c.ua, 400), o = { ua: ua, ip: '', place: clip(c.place, 90), screen: clip(c.screen, 20), lang: clip(c.lang, 20), tz: clip(c.tz, 40) };
   var ip = clip(c.ip, 45); if (/^[\d.]{7,15}$|^[0-9a-fA-F:]{3,45}$/.test(ip)) o.ip = ip;
+  // aniq joylashuv (faqat admin kirishida so'raladi): kenglik, uzunlik, aniqlik (metr)
+  var g = c.geo && typeof c.geo === 'object' ? c.geo : null, la = g && Number(g.lat), lo = g && Number(g.lon), ac = g && Number(g.acc);
+  o.geo = g && isFinite(la) && isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180 ? la.toFixed(5) + ',' + lo.toFixed(5) + (isFinite(ac) ? ' ±' + Math.round(ac) + ' m' : '') : '';
   o.device = /iPad|Tablet|SM-T|Tab\b/i.test(ua) ? 'Planshet' : /Mobi|Android|iPhone|iPod/i.test(ua) ? 'Telefon' : ua ? 'Kompyuter' : "Noma'lum";
   var m;
   o.os = (m = ua.match(/Android\s([\d.]+)/)) ? 'Android ' + m[1].split('.')[0]
@@ -2245,20 +2320,38 @@ function secLog(kind, ok, u, req, note) {
     var c = secClient(req);
     insert('Security', { id: newId('X'), at: iso(), kind: kind, ok: ok ? '1' : '0', userId: (u && u.id) || '', name: clip(u && u.name, 80),
       phone: clip((u && u.phone) || normPhone(req && req.phone), 12), ip: c.ip, place: c.place, device: c.device, os: c.os, browser: c.browser,
-      ua: c.ua, screen: c.screen, lang: c.lang, tz: c.tz, note: clip([note, c.note].filter(Boolean).join(' · '), 200) });
+      ua: c.ua, screen: c.screen, lang: c.lang, tz: c.tz, note: clip([note, c.note].filter(Boolean).join(' · '), 200), geo: c.geo || '' });
+    if (secMode() === 'all' && kind !== 'admin_code') secEvent(kind, ok, u, c, [note, c.note].filter(Boolean).join(' · '));
     return c;
   } catch (e) { console.error('secLog', e); return {}; }
 }
 
 function adminTg() { return PropertiesService.getScriptProperties().getProperty('ADMIN_TG') || ''; }
-/** adminning Telegramiga ogohlantirish (bot ulangan va admin Telegrami bog'langan bo'lsa) */
-function secAlert(title, u, c, extra) {
+/** Telegramga nimalar yuboriladi: all — jurnaldagi har bir hodisa, bad — faqat shubhali holatlar */
+function secMode() { return PropertiesService.getScriptProperties().getProperty('SEC_TG') === 'bad' ? 'bad' : 'all'; }
+/** jurnaldagi bitta hodisa — qisqa xabar */
+function secEvent(kind, ok, u, c, note) {
   var chat = adminTg(); if (!chat || !tgToken()) return;
+  var bad = !ok || kind === 'limit';
+  var lines = [(bad ? '🔴 ' : '🟢 ') + '<b>' + tgEsc(SEC_KINDS[kind] || kind) + '</b>'];
+  if (u && (u.name || u.phone)) lines.push('👤 ' + tgEsc(u.name || '—') + (u.phone ? ' · +998' + tgEsc(u.phone) : ''));
+  if (c.device || c.os) lines.push('📱 ' + tgEsc([c.device, c.os, c.browser].filter(Boolean).join(' · ')));
+  if (c.ip || c.place) lines.push('🌐 ' + tgEsc([c.ip, c.place].filter(Boolean).join(' · ')));
+  if (c.geo) lines.push('📍 <a href="https://maps.google.com/?q=' + c.geo.split(' ')[0] + '">Xaritada ko\'rish</a> (' + tgEsc(c.geo) + ')');
+  if (note) lines.push('ℹ️ ' + tgEsc(note));
+  lines.push('🕒 ' + Utilities.formatDate(now(), TZ, 'dd.MM.yyyy HH:mm:ss'));
+  try { tgApi('sendMessage', { chat_id: chat, text: lines.join('\n'), parse_mode: 'HTML', disable_web_page_preview: true, disable_notification: !bad && kind !== 'admin_login' }); } catch (e) { console.error(e); }
+}
+/** adminning Telegramiga ogohlantirish (bot ulangan va admin Telegrami bog'langan bo'lsa) */
+function secAlert(title, u, c, extra, escalate) {
+  var chat = adminTg(); if (!chat || !tgToken()) return;
+  if (secMode() === 'all' && !escalate) return;   // hodisaning o'zi allaqachon yuborilgan
   c = c || {};
   var lines = ['🛡 <b>' + tgEsc(title) + '</b>'];
   if (u && (u.name || u.phone)) lines.push('👤 ' + tgEsc(u.name || '—') + (u.phone ? ' · +998' + tgEsc(u.phone) : ''));
   if (c.device || c.os) lines.push('📱 ' + tgEsc([c.device, c.os, c.browser].filter(Boolean).join(' · ')));
   if (c.ip || c.place) lines.push('🌐 ' + tgEsc([c.ip, c.place].filter(Boolean).join(' · ')) + ' <i>(taxminiy)</i>');
+  if (c.geo) lines.push('📍 <a href="https://maps.google.com/?q=' + c.geo.split(' ')[0] + '">Xaritada ko\'rish</a> (' + tgEsc(c.geo) + ')');
   if (extra) lines.push(tgEsc(extra));
   lines.push('🕒 ' + Utilities.formatDate(now(), TZ, 'dd.MM.yyyy HH:mm:ss'));
   try { tgSend(chat, lines.join('\n'), { inline_keyboard: [[{ text: '🛡 Jurnalni ochish', url: String(settings().site_url || 'https://vectortalim.uz/').replace(/\/*$/, '/') + 'admin.html#xavfsizlik' }]] }); } catch (e) { console.error(e); }
@@ -2279,25 +2372,30 @@ function apiAdminLogin(req) {
   var dev = clip(req.cl && req.cl.dev, 40) || 'x';
   if (limited('admin:' + dev, 10, 900) || limited('admin', 150, 900)) {
     var c0 = secLog('limit', false, { name: 'Admin' }, req, 'Admin kirish urinishlari juda ko\'p');
-    if (secCount('adminlim', 15) === 1) secAlert("Admin paneliga ko'p marta urinish — vaqtincha bloklandi", null, c0);
+    if (secCount('adminlim', 15) === 1) secAlert("Admin paneliga ko'p marta urinish — vaqtincha bloklandi", null, c0, '', true);
     fail("Urinishlar ko'p. 15 daqiqadan so'ng qayta urinib ko'ring.");
+  }
+  if (geoRequired() && !secClient(req).geo) {
+    secLog('admin_nogeo', false, { name: 'Admin' }, req);
+    fail("Admin paneliga kirish uchun joylashuvga ruxsat bering (brauzer so'raganda «Ruxsat berish»ni bosing).", 'geo');
   }
   if (!safeEq(hash(String(req.password || ''), salt), h)) {
     var c1 = secLog('admin_fail', false, { name: 'Admin' }, req);
     var n = secCount('adminfail', 30);
-    if (n === 1 || n === 3 || n % 10 === 0) secAlert("Admin paroli noto'g'ri kiritildi (" + n + '-marta, 30 daqiqada)', null, c1, "Agar bu siz bo'lmasangiz — parolni almashtiring.");
+    if (n === 1 || n === 3 || n % 10 === 0) secAlert("Admin paroli noto'g'ri kiritildi (" + n + '-marta, 30 daqiqada)', null, c1, "Agar bu siz bo'lmasangiz — parolni almashtiring.", n > 1);
     fail("Parol noto'g'ri.");
   }
   var chat = adminTg();
   if (!chat || !tgToken()) {   // Telegram hali bog'lanmagan — faqat parol
     var c2 = secLog('admin_login', true, { name: 'Admin' }, req, 'Telegram kodi yoqilmagan');
-    return { ok: true, token: createSession('admin', 'admin').token, no2fa: true };
+    return { ok: true, token: createSession('admin', 'admin', req).token, no2fa: true };
   }
   var code = String(100000 + Math.floor(Math.random() * 900000)), tid = newToken().slice(0, 32);
   CacheService.getScriptCache().put('A2:' + tid, JSON.stringify({ code: code, tries: 0, exp: Date.now() + 5 * 60000 }), 360);
   var c3 = secLog('admin_code', true, { name: 'Admin' }, req);
   var sent = tgSend(chat, '🔐 <b>Admin paneliga kirish kodi:</b> <code>' + code + '</code>\n\n📱 ' + tgEsc([c3.device, c3.os, c3.browser].filter(Boolean).join(' · ')) +
-    (c3.ip ? '\n🌐 ' + tgEsc(c3.ip + (c3.place ? ' · ' + c3.place : '')) : '') + "\n\nKod 5 daqiqa amal qiladi. <b>Agar siz kirmayotgan bo'lsangiz — kodni hech kimga bermang va admin parolini almashtiring!</b>");
+    (c3.ip ? '\n🌐 ' + tgEsc(c3.ip + (c3.place ? ' · ' + c3.place : '')) : '') +
+    (c3.geo ? '\n📍 <a href="https://maps.google.com/?q=' + c3.geo.split(' ')[0] + '">Xaritada ko\'rish</a> (' + tgEsc(c3.geo) + ')' : '') + "\n\nKod 5 daqiqa amal qiladi. <b>Agar siz kirmayotgan bo'lsangiz — kodni hech kimga bermang va admin parolini almashtiring!</b>");
   if (!sent || !sent.ok) fail("Telegram'ga kod yuborib bo'lmadi. Bir daqiqadan so'ng qayta urinib ko'ring.");
   return { ok: true, need2fa: true, tid: tid };
 }
@@ -2309,13 +2407,13 @@ function apiAdminVerify(req) {
   c.put('A2:' + tid, JSON.stringify(A), 360);
   if (!safeEq(String(req.code || '').replace(/\D/g, ''), A.code)) {
     var cx = secLog('admin_code_fail', false, { name: 'Admin' }, req);
-    if (A.tries === 3) secAlert("Admin Telegram kodi 3 marta noto'g'ri kiritildi", null, cx, "Kimdir parolingizni bilishi mumkin — admin parolini almashtiring!");
+    if (A.tries === 3) secAlert("Admin Telegram kodi 3 marta noto'g'ri kiritildi", null, cx, "Kimdir parolingizni bilishi mumkin — admin parolini almashtiring!", true);
     fail("Kod noto'g'ri.");
   }
   c.remove('A2:' + tid);
   var cl = secLog('admin_login', true, { name: 'Admin' }, req);
   secAlert('Admin paneliga kirildi', null, cl, "Agar bu siz bo'lmasangiz — darhol admin parolini almashtiring!");
-  return { ok: true, token: createSession('admin', 'admin').token };
+  return { ok: true, token: createSession('admin', 'admin', req).token };
 }
 
 // --- admin panel: jurnal va Telegram bog'lash ---
@@ -2328,10 +2426,10 @@ function aSecurity(req) {
     return true;
   }).slice(-300).reverse().map(function (x) {
     return { at: x.at, kind: x.kind, label: SEC_KINDS[x.kind] || x.kind, ok: x.ok === '1', userId: x.userId, name: x.name, phone: x.phone, ip: x.ip, place: x.place,
-      device: x.device, os: x.os, browser: x.browser, ua: x.ua, screen: x.screen, lang: x.lang, tz: x.tz, note: x.note };
+      device: x.device, os: x.os, browser: x.browser, ua: x.ua, screen: x.screen, lang: x.lang, tz: x.tz, note: x.note, geo: x.geo };
   });
   var day = Date.now() - 864e5;
-  return { ok: true, items: out, tg: !!adminTg(), bot: tgBot(), today: { fails: list.filter(function (x) { return x.ok !== '1' && Date.parse(x.at) > day; }).length,
+  return { ok: true, items: out, tg: !!adminTg(), bot: tgBot(), mode: secMode(), geo: geoRequired(), today: { fails: list.filter(function (x) { return x.ok !== '1' && Date.parse(x.at) > day; }).length,
     logins: list.filter(function (x) { return x.kind === 'login' && Date.parse(x.at) > day; }).length } };
 }
 function aSecurityLink() {
@@ -2340,6 +2438,9 @@ function aSecurityLink() {
   CacheService.getScriptCache().put('AL:' + k, '1', 600);
   return { ok: true, link: 'https://t.me/' + tgBot() + '?start=a_' + k };
 }
+function geoRequired() { return PropertiesService.getScriptProperties().getProperty('ADMIN_GEO') !== '0'; }
+function aSecurityGeo(req) { PropertiesService.getScriptProperties().setProperty('ADMIN_GEO', req.on ? '1' : '0'); return { ok: true, geo: geoRequired() }; }
+function aSecurityMode(req) { PropertiesService.getScriptProperties().setProperty('SEC_TG', req.mode === 'bad' ? 'bad' : 'all'); return { ok: true, mode: secMode() }; }
 function aSecurityUnlink() { PropertiesService.getScriptProperties().deleteProperty('ADMIN_TG'); return { ok: true }; }
 /** botda /start a_<kalit> — adminning Telegrami bog'lanadi */
 function tgAdminLink(chat, key) {
@@ -2352,7 +2453,8 @@ function tgAdminLink(chat, key) {
 /** Jadval menyusi: Telegram kodini o'chirish (Telegramga kira olmay qolsangiz) */
 function disableAdmin2fa() {
   PropertiesService.getScriptProperties().deleteProperty('ADMIN_TG');
-  SpreadsheetApp.getUi().alert("Admin Telegram kodi o'chirildi. Endi faqat parol bilan kirasiz. Admin panel → Xavfsizlik bo'limidan qayta yoqing.");
+  PropertiesService.getScriptProperties().setProperty('ADMIN_GEO', '0');
+  SpreadsheetApp.getUi().alert("Admin Telegram kodi va majburiy joylashuv o'chirildi. Endi faqat parol bilan kirasiz. Admin panel → Xavfsizlik bo'limidan qayta yoqing.");
 }
 /** 90 kundan eski yozuvlarni tozalash (kunlik trigger ichida) */
 function secCleanup() {
@@ -2365,7 +2467,7 @@ function onOpen() {
   SpreadsheetApp.getUi().createMenu('Vector')
     .addItem('1. Jadvalni tayyorlash', 'setup')
     .addItem("2. Admin parolini o'rnatish", 'setAdminPassword')
-    .addItem("Admin Telegram kodini o'chirish (favqulodda)", 'disableAdmin2fa')
+    .addItem("Admin Telegram kodi va joylashuvni o'chirish (favqulodda)", 'disableAdmin2fa')
     .addItem("3. To'lov serveri kalitini yaratish", 'makeWorkerSecret')
     .addItem('4. Telegram botni ulash', 'connectTelegram')
     .addItem("5. TezCheck to'lovini ulash", 'connectTezcheck')

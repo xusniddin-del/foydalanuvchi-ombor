@@ -57,6 +57,13 @@
   }
 
   /* Xavfsizlik */
+  .dev-li { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
+  .dev-li .di { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: rgba(255,255,255,.06); font-size: 19px; }
+  .dev-li b { font-size: 14px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .dev-acc { display: flex; flex-direction: column; gap: 8px; }
+  #devs details, .dev-acc details { border-radius: 14px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.07); padding: 10px 14px; }
+  #devs summary { cursor: pointer; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; list-style: none; }
+  #devs summary::-webkit-details-marker { display: none; }
   .sec-li { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,.06); color: var(--ink-2); }
   @media (max-width: 560px) { .sec-li { grid-template-columns: 1fr; gap: 4px; } }
 
@@ -195,6 +202,14 @@
   let content;
 
   // ================= KIRISH =================
+  /** aniq joylashuv (admin kirishi uchun). Ruxsat berilmasa — server rad etadi (sozlamada yoqilgan bo'lsa). */
+  function askGeo() {
+    return new Promise(ok => {
+      if (!navigator.geolocation) return ok();
+      navigator.geolocation.getCurrentPosition(p => { window.VX_GEO = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy }; ok(); },
+        () => { window.VX_GEO = null; ok(); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+    });
+  }
   function loginScreen(msg) {
     root.innerHTML = `<div class="login"><form class="card pad" id="lf">
       <a class="logo" href="index.html"><img src="assets/img/vector-logo.png" alt=""><span>VECTOR</span></a>
@@ -202,14 +217,19 @@
       <label class="field"><span>Admin paroli</span><input class="input" type="password" name="p" autocomplete="current-password" required></label>
       <div class="err" ${msg ? '' : 'hidden'}>${esc(msg || '')}</div>
       <button class="btn btn-primary btn-lg" type="submit">Kirish</button>
-      <p class="hint">Parol Google Sheets'dagi "Vector → Admin parolini o'rnatish" menyusida o'rnatiladi.</p></form></div>`;
+      <p class="hint">Parol Google Sheets'dagi "Vector → Admin parolini o'rnatish" menyusida o'rnatiladi. Kirishda brauzer joylashuvni so'raydi — «Ruxsat berish»ni bosing.</p></form></div>`;
     document.getElementById('lf').onsubmit = e => {
       e.preventDefault(); const f = e.currentTarget;
       busy(f.querySelector('[type=submit]'), async () => {
+        await askGeo();
         const r = await VX.call('admin.login', { password: f.p.value });
         if (r.need2fa) return codeStep(r.tid);
         VX.setAdminToken(r.token); shell();
-      }).catch(err => { const er = f.querySelector('.err'); er.textContent = err.message; er.hidden = false; });
+      }).catch(err => {
+        const er = f.querySelector('.err');
+        er.innerHTML = esc(err.message) + (err.code === 'geo' ? `<div style="margin-top:8px;font-weight:500;font-size:13px;line-height:1.5">Manzil satri chap tomonidagi 🔒 belgisini bosing → <b>Joylashuv / Location</b> → <b>Ruxsat berish</b>, so'ng sahifani yangilang. Telefonda GPS yoqilgan bo'lsin.</div>` : '');
+        er.hidden = false;
+      });
     };
     // 2-bosqich: Telegramga kelgan kod
     function codeStep(tid) {
@@ -359,6 +379,7 @@
         <form class="stack" id="fc" style="gap:8px"><b>Coin berish / ayirish</b><div class="two"><input class="input" name="amount" type="number" placeholder="Masalan: 50 yoki -20" required><input class="input" name="reason" placeholder="Sabab (masalan: Uy vazifasi)"></div><button class="btn btn-accent">Coinni qo'llash</button></form>
         <form class="stack" id="fs" style="gap:8px"><b>Obuna (qo'lda)</b><div class="two"><select class="select" name="addDays"><option value="30">+30 kun</option><option value="90">+90 kun</option><option value="365">+365 kun</option><option value="7">+7 kun</option></select><input class="input" name="plan" placeholder="Tarif nomi" value="${esc(u.plan || 'Oylik')}"></div>
           <div class="row"><button class="btn btn-primary">Obunani uzaytirish</button>${u.active ? '<button type="button" class="btn btn-danger" id="endSub">Obunani to\'xtatish</button>' : ''}</div></form>
+        <div class="stack" style="gap:8px"><b>Faol qurilmalar</b><div id="udev" class="muted" style="font-size:13.5px">Yuklanmoqda…</div></div>
         <div class="stack" style="gap:8px"><b>Qayerdan kirgan</b><div id="ulog" class="muted" style="font-size:13.5px">Yuklanmoqda…</div></div>
         <div class="stack" style="gap:8px"><b>SMS</b><div class="row wrap-row"><button class="btn btn-soft" id="usms">${icon('phone')} SMS yuborish</button>
           <label class="sms-agree"><input type="checkbox" id="nosms" ${u.sms === false ? 'checked' : ''}><span>Avto-SMS yuborilmasin</span></label></div></div>
@@ -368,6 +389,14 @@
     el.querySelector('#fc').onsubmit = e => { e.preventDefault(); const d = form2obj(e.currentTarget); busy(e.currentTarget.querySelector('button'), () => call('a.coins', { id: u.id, amount: Number(d.amount), reason: d.reason }).then(() => done('Coin qo\'llandi'))).catch(err => toast(err.message, 'error')); };
     el.querySelector('#fs').onsubmit = e => { e.preventDefault(); const d = form2obj(e.currentTarget); busy(e.currentTarget.querySelector('button'), () => call('a.user', { id: u.id, addDays: Number(d.addDays), plan: d.plan }).then(() => done('Obuna uzaytirildi'))).catch(err => toast(err.message, 'error')); };
     const es = el.querySelector('#endSub'); if (es) es.onclick = async () => { if (await confirmBox("Obunani hozir to'xtatasizmi?", "To'xtatish", true)) call('a.user', { id: u.id, endSub: true }).then(() => done("Obuna to'xtatildi")).catch(err => toast(err.message, 'error')); };
+    const loadDev = () => raw('a.sessions', { userId: u.id }).then(r => {
+      const box = el.querySelector('#udev'); if (!box) return;
+      const a = r.accounts[0];
+      box.innerHTML = a ? a.sessions.map(x => devLine(x, `<button class="btn btn-ghost btn-sm" data-ue="${esc(x.id)}">Chiqarish</button>`)).join('') + `<div style="margin-top:6px"><button class="btn btn-danger btn-sm" id="uall">Hammasidan chiqarish (${a.count})</button></div>` : 'Hozir hech qaysi qurilmada ochiq emas.';
+      box.querySelectorAll('[data-ue]').forEach(b => b.onclick = () => busy(b, () => call('a.session.end', { id: b.dataset.ue })).then(loadDev).catch(err => toast(err.message, 'error')));
+      const all = box.querySelector('#uall'); if (all) all.onclick = () => busy(all, () => call('a.session.end', { userId: u.id })).then(() => { toast('Barcha qurilmalardan chiqarildi', 'success'); loadDev(); }).catch(err => toast(err.message, 'error'));
+    }).catch(() => { const box = el.querySelector('#udev'); if (box) box.textContent = '—'; });
+    loadDev();
     raw('a.security', { userId: u.id }).then(r => {
       const box = el.querySelector('#ulog'); if (!box) return;
       box.innerHTML = r.items.length ? r.items.slice(0, 6).map(x => `<div class="sec-li"><span class="badge ${SEC_BAD[x.kind] || 'green'}">${esc(x.label)}</span><span>${esc(secDev(x))}${x.ip ? ' · ' + esc(x.ip) : ''}${x.place ? ' · ' + esc(x.place) : ''}</span><span class="muted">${secWhen(x.at)}</span></div>`).join('')
@@ -761,22 +790,41 @@
   }
 
   // ================= XAVFSIZLIK =================
-  const SEC_BAD = { login_fail: 'red', login_blocked: 'red', admin_fail: 'red', admin_code_fail: 'red', limit: 'red', pw_reset_fail: 'orange' };
+  const SEC_BAD = { admin_nogeo: 'red', login_fail: 'red', login_blocked: 'red', admin_fail: 'red', admin_code_fail: 'red', limit: 'red', pw_reset_fail: 'orange' };
   const secWhen = s => { const d = new Date(s); return isNaN(d) ? '—' : d.toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }); };
   const secDev = x => [x.device, x.os, x.browser].filter(Boolean).join(' · ') || '—';
   function secRow(x) {
     const cls = SEC_BAD[x.kind] || (x.ok ? 'green' : 'gray');
     return `<tr><td class="muted" style="white-space:nowrap">${secWhen(x.at)}</td><td><span class="badge ${cls}">${esc(x.label)}</span>${x.note ? `<div class="muted" style="font-size:12px;margin-top:4px">${esc(x.note)}</div>` : ''}</td>
       <td>${x.name ? `<b>${esc(x.name)}</b>` : '—'}${x.phone ? `<div class="muted" style="font-size:12.5px">+998 ${esc(x.phone)}</div>` : ''}</td>
-      <td style="font-size:13.5px">${esc(secDev(x))}</td><td style="font-size:13.5px">${esc(x.ip || '—')}${x.place ? `<div class="muted" style="font-size:12px">${esc(x.place)}</div>` : ''}</td>
+      <td style="font-size:13.5px">${esc(secDev(x))}</td><td style="font-size:13.5px">${esc(x.ip || '—')}${x.place ? `<div class="muted" style="font-size:12px">${esc(x.place)}</div>` : ''}${x.geo ? `<a style="font-size:12.5px;display:block" href="https://maps.google.com/?q=${encodeURIComponent(x.geo.split(' ')[0])}" target="_blank" rel="noopener">📍 Xaritada (${esc(x.geo.split(' ')[1] || '')}${esc(x.geo.split(' ')[2] || '')})</a>` : ''}</td>
       <td><button class="btn btn-ghost btn-sm" data-sx='${esc(JSON.stringify(x))}'>Batafsil</button></td></tr>`;
   }
   function secDetail(x) {
     const kv = [['Hodisa', x.label], ['Vaqt', secWhen(x.at)], ['Akkaunt', x.name ? x.name + (x.phone ? ' · +998 ' + x.phone : '') : (x.phone ? '+998 ' + x.phone : '—')], ['Qurilma', x.device], ['Tizim', x.os], ['Brauzer', x.browser],
-      ['IP manzil', x.ip], ['Joy / provayder', x.place], ['Ekran', x.screen], ['Til', x.lang], ['Vaqt mintaqasi', x.tz], ['Izoh', x.note], ['User-Agent', x.ua]];
+      ['IP manzil', x.ip], ['Joy / provayder', x.place], ['Aniq joylashuv (GPS)', x.geo], ['Ekran', x.screen], ['Til', x.lang], ['Vaqt mintaqasi', x.tz], ['Izoh', x.note], ['User-Agent', x.ua]];
     modal(`<h2>Batafsil</h2><div class="kv" style="margin:14px 0;word-break:break-word">${kv.map(([k, v]) => `<span>${k}</span><b style="font-weight:600">${esc(v || '—')}</b>`).join('')}</div>
       <p class="hint">IP, joy va qurilma brauzer orqali aniqlanadi — VPN yoki maxsus dastur ishlatilsa o'zgargan bo'lishi mumkin. Jinoyat bo'lsa, shu ma'lumotlar bilan ichki ishlar organlariga murojaat qiling.</p>
       <div class="row" style="justify-content:flex-end"><button class="btn btn-primary" data-close>Yopish</button></div>`);
+  }
+  const devIcon = d => /Telefon/.test(d) ? '📱' : /Planshet/.test(d) ? '📲' : '💻';
+  const devLine = (x, btn) => `<div class="dev-li"><span class="di">${devIcon(x.device)}</span><div><b>${esc(x.device)}${x.current ? ' <span class="badge green">Shu qurilma</span>' : ''}</b>
+      <div class="muted" style="font-size:12.5px">${esc([x.os, x.browser].filter(Boolean).join(' · '))}${x.ip ? ' · ' + esc(x.ip) : ''}${x.place ? ' · ' + esc(x.place) : ''}</div>
+      <div class="muted" style="font-size:12px">Kirgan: ${secWhen(x.createdAt)} · faol: ${secWhen(x.lastSeen)}</div></div>${btn || ''}</div>`;
+  function drawDevs(r) {
+    const box = document.getElementById('devs'); if (!box) return;
+    const many = r.accounts.filter(a => a.count >= 3);
+    box.innerHTML = `<div class="ph2"><h2>Faol qurilmalar</h2><span class="pill2">${r.total} ta seans · ${r.accounts.length} ta akkaunt</span></div>
+      ${many.length ? `<div class="sms-upd" style="margin:0;border-radius:14px;padding:12px 14px;border:1px solid"><b>⚠️ ${many.length} ta akkaunt 3 va undan ko'p qurilmada ochiq</b><span class="muted" style="font-size:13px">Akkaunt boshqalarga berilgan bo'lishi mumkin. Shubhali bo'lsa — «Hammasidan chiqarish».</span></div>` : ''}
+      <div class="dev-acc">${r.accounts.slice(0, 50).map(a => `<details ${a.count >= 3 ? 'open' : ''}><summary><b>${esc(a.name)}</b><span class="muted">+998 ${esc(a.phone)}</span><span class="badge ${a.count >= 3 ? 'red' : a.count === 2 ? 'orange' : 'gray'}">${a.count} ta qurilma</span>${a.ips > 1 ? `<span class="badge gray">${a.ips} ta IP</span>` : ''}</summary>
+        <div class="stack" style="gap:2px;padding:6px 0 4px">${a.sessions.map(x => devLine(x, `<button class="btn btn-ghost btn-sm" data-se="${esc(x.id)}">Chiqarish</button>`)).join('')}
+        <div><button class="btn btn-danger btn-sm" data-sa="${esc(a.userId)}">Hammasidan chiqarish</button></div></div></details>`).join('') || '<p class="muted">Hozir faol o\'quvchi seansi yo\'q.</p>'}</div>
+      <details><summary><b>Admin seanslari</b><span class="badge gray">${r.admins.length}</span></summary><div class="stack" style="gap:2px;padding:6px 0">${r.admins.map(x => devLine(x, x.current ? '' : `<button class="btn btn-ghost btn-sm" data-se="${esc(x.id)}">Chiqarish</button>`)).join('')}</div></details>`;
+    box.querySelectorAll('[data-se]').forEach(b => b.onclick = () => busy(b, () => call('a.session.end', { id: b.dataset.se })).then(() => { toast('Qurilma chiqarildi', 'success'); raw('a.sessions').then(drawDevs); }).catch(err => toast(err.message, 'error')));
+    box.querySelectorAll('[data-sa]').forEach(b => b.onclick = async () => {
+      if (!await confirmBox("Bu o'quvchi barcha qurilmalardan chiqariladi va qayta kirishi kerak bo'ladi.", 'Chiqarish', true)) return;
+      call('a.session.end', { userId: b.dataset.sa }).then(x => { toast(x.ended + ' ta qurilmadan chiqarildi', 'success'); raw('a.sessions').then(drawDevs); }).catch(err => toast(err.message, 'error'));
+    });
   }
   async function pSecurity() {
     const f = (location.hash.split('/')[1] || '');
@@ -788,10 +836,13 @@
         <section class="card pad stack" style="gap:10px"><div class="ph2"><h2>Admin uchun Telegram kodi</h2><span class="badge ${r.tg ? 'green' : 'orange'}">${r.tg ? '✓ Yoqilgan' : "O'chiq"}</span></div>
           <p class="muted" style="margin:0">${r.tg ? "Admin paneliga kirishda parol bilan birga Telegramingizga kelgan kod ham so'raladi. Shubhali urinishlar haqida darhol xabar keladi." : "Yoqing: parolni bilib olgan odam ham Telegramingizdagi kodsiz kira olmaydi. Shubhali urinishlar haqida darhol xabar keladi."}</p>
           <div class="row wrap-row">${r.tg ? `<button class="btn btn-ghost btn-sm" id="tgOff">O'chirish</button>` : `<button class="btn btn-primary" id="tgOn">${icon('tg')} Telegramni bog'lash</button>`}</div>
-          <p class="hint" style="margin:0">Telegramga kira olmay qolsangiz: Google jadval → Vector → «Admin Telegram kodini o'chirish (favqulodda)».</p></section>
+          ${r.tg && r.mode ? `<label class="field" style="max-width:360px"><span>Telegramga yuborish</span><select class="select" id="secMode"><option value="all" ${r.mode === 'all' ? 'selected' : ''}>Har bir hodisa (kirish, xato parol…)</option><option value="bad" ${r.mode === 'bad' ? 'selected' : ''}>Faqat shubhali holatlar</option></select></label>` : ''}
+          ${r.geo !== undefined ? `<label class="sms-agree"><input type="checkbox" id="geoReq" ${r.geo ? 'checked' : ''}><span><b>Admin kirishida aniq joylashuv majburiy</b> — ruxsat berilmasa admin paneliga kirib bo'lmaydi, joylashuv xaritada jurnalga va Telegramga keladi.</span></label>` : ''}
+          <p class="hint" style="margin:0">Telegram yoki joylashuv tufayli kira olmay qolsangiz: Google jadval → Vector → «Admin Telegram kodi va joylashuvni o'chirish (favqulodda)».</p></section>
         <section class="card pad stack" style="gap:10px"><div class="ph2"><h2>Oxirgi 24 soat</h2></div>
           <div class="sms-stats" style="grid-template-columns:1fr 1fr"><div><b>${r.today.logins}</b><span>Muvaffaqiyatli kirish</span></div><div><b style="color:${r.today.fails ? 'var(--red)' : 'inherit'}">${r.today.fails}</b><span>Muvaffaqiyatsiz urinish</span></div></div></section>
       </div>
+      <section class="card pad stack" id="devs" style="gap:12px;margin-bottom:18px"><div class="ph2"><h2>Faol qurilmalar</h2><span class="muted" style="font-size:13px">Yuklanmoqda…</span></div></section>
       <div class="row wrap-row" style="margin-bottom:12px">${[['', 'Hammasi'], ['fail', 'Muvaffaqiyatsiz'], ['admin', 'Admin']].map(([k, t]) => `<a class="btn ${k === f ? 'btn-primary' : 'btn-soft'} btn-sm" href="#xavfsizlik${k ? '/' + k : ''}">${t}</a>`).join('')}</div>
       <div class="table-wrap"><table class="t"><thead><tr><th>Vaqt</th><th>Hodisa</th><th>Akkaunt</th><th>Qurilma</th><th>IP / joy</th><th></th></tr></thead><tbody>
         ${r.items.map(secRow).join('') || '<tr><td colspan="6" class="muted" style="text-align:center;padding:30px">Hozircha yozuv yo\'q</td></tr>'}</tbody></table></div>
@@ -812,6 +863,14 @@
       setTimeout(poll, 3000);
       if (!w) return;
     }).catch(err => toast(err.message, 'error'));
+    const gr = document.getElementById('geoReq');
+    if (gr) gr.onchange = async () => {
+      if (gr.checked) { await askGeo(); if (!window.VX_GEO) { gr.checked = false; return toast("Avval shu brauzerda joylashuvga ruxsat bering — aks holda o'zingiz ham kira olmaysiz.", 'error'); } }
+      call('a.security.geo', { on: gr.checked }).then(() => toast(gr.checked ? 'Admin kirishida joylashuv majburiy' : "Joylashuv majburiyligi o'chirildi", 'success')).catch(err => toast(err.message, 'error'));
+    };
+    raw('a.sessions').then(drawDevs).catch(() => { const b = document.getElementById('devs'); if (b) b.remove(); });
+    const sm = document.getElementById('secMode');
+    if (sm) sm.onchange = () => call('a.security.mode', { mode: sm.value }).then(() => toast('Saqlandi', 'success')).catch(err => toast(err.message, 'error'));
     const off = document.getElementById('tgOff');
     if (off) off.onclick = async () => {
       if (!await confirmBox("Telegram kodi o'chirilsa, admin paneliga faqat parol bilan kiriladi. Davom etasizmi?", "O'chirish", true)) return;

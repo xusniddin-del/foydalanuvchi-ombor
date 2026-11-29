@@ -8,7 +8,7 @@
 <link rel="icon" href="assets/img/vector-logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL@24,500,1&icon_names=add_a_photo,android,arrow_back,arrow_back_ios_new,arrow_forward,auto_awesome,badge,balance,block,bug_report,cake,call,campaign,check,check_circle,checkroom,close,cloud,code,content_copy,copyright,credit_card,currency_exchange,dark_mode,description,diamond,done,done_all,download,emoji_events,error,event_available,event_busy,event_repeat,expand_more,face,folder_open,gavel,grade,group,group_add,groups,handshake,help,info,input,language,light,lightbulb,local_shipping,location_on,lock,login,logout,menu,menu_book,military_tech,mode,north_east,note,notifications,orders,paid,password,payments,pending,person,phone,phone_iphone,photo_camera,pill,play_arrow,play_circle,quiz,radio,receipt_long,redeem,road,rocket_launch,savings,schedule,school,search,send,share,shield,shop,shopping_bag,shopping_basket,skeleton,smart_display,smartphone,store,subscriptions,support_agent,tab,tabs,tag,thumb_up,undo,verified,visibility,visibility_off,volunteer_activism,work,workspace_premium&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL@24,500,1&icon_names=add_a_photo,android,arrow_back,arrow_back_ios_new,arrow_forward,auto_awesome,badge,balance,block,bug_report,cake,call,campaign,check,check_circle,checkroom,close,cloud,code,computer,content_copy,copyright,credit_card,currency_exchange,dark_mode,description,devices,diamond,done,done_all,download,emoji_events,error,event_available,event_busy,event_repeat,expand_more,face,folder_open,gavel,grade,group,group_add,groups,handshake,help,info,input,language,light,lightbulb,local_shipping,location_on,lock,login,logout,menu,menu_book,military_tech,mode,north_east,note,notifications,orders,paid,password,payments,pending,person,phone,phone_iphone,photo_camera,pill,play_arrow,play_circle,quiz,radio,receipt_long,redeem,road,rocket_launch,savings,schedule,school,search,send,share,shield,shop,shopping_bag,shopping_basket,skeleton,smart_display,smartphone,store,subscriptions,support_agent,tab,tablet,tabs,tag,thumb_up,undo,verified,visibility,visibility_off,volunteer_activism,work,workspace_premium&display=block" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/app.css">
 <link rel="stylesheet" href="assets/css/site.css">
 <style>
@@ -179,6 +179,13 @@
   .k-prod .img { position: relative; aspect-ratio: 1; border-radius: 16px; background: #EEF4FF; display: grid; place-items: center; overflow: hidden; }
   .k-prod .img img { width: 88%; height: 88%; object-fit: contain; mix-blend-mode: multiply; }
   [data-theme="dark"] .k-prod .img { background: #fff; }
+  .k-dev { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--k-line); }
+  .k-dev:last-child { border-bottom: 0; }
+  .k-dev > i { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: var(--k-blue-l); color: var(--k-blue); font-style: normal; }
+  .k-dev b { display: block; font-size: 15px; }
+  .k-dev small { display: block; color: var(--k-muted); font-size: 12.5px; line-height: 1.45; }
+  .k-online { color: #12A150; font-weight: 700; font-size: 13px; }
+  .k-lbl { margin: 0 0 4px; font-size: 13px; font-weight: 700; color: var(--k-blue); }
   .k-prod .stock { position: absolute; top: 12px; left: 12px; background: #fff; color: #0F172A; font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 999px; }
   .k-prod h3 { margin: 8px 6px 0; font-size: 18px; font-weight: 700; }
   .k-prod p { margin: 0 6px; color: var(--k-muted); font-size: 13.5px; line-height: 1.4; min-height: 38px; }
@@ -728,7 +735,7 @@
 
   // ================= PROFIL =================
   const PSECS = [['malumot', "Profil ma'lumotlari", 'person'], ['obuna', 'Mening obunam', 'subscriptions'], ['sertifikat', 'Sertifikatlar', 'workspace_premium'], ['buyurtma', 'Buyurtmalar', 'shopping_bag'],
-    ['#premium', 'Premium olish', 'diamond'], ['donat', 'Donat', 'volunteer_activism'], ['jamoa', "Jamoaga qo'shilish", 'group_add'], ['dostlar', "Do'stlarni taklif qilish", 'share'], ['haqida', 'Ilova haqida', 'info'], ['taklif', 'Bizga taklif', 'lightbulb'], ['yordam', 'Yordam', 'help'], ['qoida', 'Foydalanish qoidasi', 'gavel']];
+    ['#premium', 'Premium olish', 'diamond'], ['donat', 'Donat', 'volunteer_activism'], ['jamoa', "Jamoaga qo'shilish", 'group_add'], ['dostlar', "Do'stlarni taklif qilish", 'share'], ['qurilmalar', 'Qurilmalar', 'devices'], ['haqida', 'Ilova haqida', 'info'], ['taklif', 'Bizga taklif', 'lightbulb'], ['yordam', 'Yordam', 'help'], ['qoida', 'Foydalanish qoidasi', 'gavel']];
   async function pProfile(sec) {
     sec = PSECS.some(s => s[0] === sec) ? sec : 'malumot';
     const m = await loadMe(); if (!PUB) PUB = await VX.publicData().catch(() => PUB) || PUB;
@@ -753,7 +760,7 @@
       call('profile', { sms: on }).then(() => { drop('me'); toast(on ? 'SMS xabarlar yoqildi' : "SMS xabarlar o'chirildi"); }).catch(() => {});
     };
     const box = $('#psec');
-    await ({ malumot: secInfo, obuna: secSub, sertifikat: secCert, buyurtma: secOrders, haqida: secAbout, donat: secDonate, jamoa: secTeam, dostlar: secRef, taklif: secIdea, yordam: secHelp, qoida: secRules }[sec])(box, m);
+    await ({ malumot: secInfo, obuna: secSub, sertifikat: secCert, buyurtma: secOrders, haqida: secAbout, qurilmalar: secDevices, donat: secDonate, jamoa: secTeam, dostlar: secRef, taklif: secIdea, yordam: secHelp, qoida: secRules }[sec])(box, m);
   }
 
   function secInfo(box, m) {
@@ -820,6 +827,24 @@
   async function secOrders(box) {
     const o = await swr('orders');
     box.innerHTML = `<div class="k-card k-pad"><h2 style="margin:0 0 8px;font-size:22px;font-weight:800">Buyurtmalar</h2>${orderRows(o.orders) || '<p class="k-sub">Hozircha buyurtmalar yo\'q.</p>'}</div>`;
+  }
+
+  async function secDevices(box) {
+    box.innerHTML = `<div class="k-card k-pad"><p class="k-sub" style="margin:0">Yuklanmoqda…</p></div>`;
+    let r; try { r = await call('sessions'); } catch (e) { box.innerHTML = `<div class="k-card k-pad"><p class="k-sub">Qurilmalar ro'yxati hali yoqilmagan.</p></div>`; return; }
+    const ic = d => /Telefon/.test(d) ? 'smartphone' : /Planshet/.test(d) ? 'tablet' : 'computer';
+    const when = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
+    const row = (x, cur) => `<div class="k-dev"><i>${ms(ic(x.device), 1)}</i><div><b>${esc(x.device)}</b><small>${esc([x.os, x.browser].filter(Boolean).join(' · '))}</small>
+      <small>${esc([x.place, x.ip].filter(Boolean).join(' · '))}${cur ? '' : (x.place || x.ip ? ' · ' : '') + 'oxirgi faollik: ' + when(x.lastSeen)}</small></div>
+      ${cur ? '<span class="k-online">faol</span>' : `<button class="k-btn ln sm" data-end="${esc(x.id)}">Chiqarish</button>`}</div>`;
+    const cur = r.sessions.find(x => x.current), others = r.sessions.filter(x => !x.current);
+    box.innerHTML = `<div class="k-card k-pad"><h2 class="k-h2" style="margin:0 0 4px">Qurilmalar</h2><p class="k-sub" style="margin:0 0 16px">Akkauntingiz ochiq turgan qurilmalar. Tanimagan qurilmani darhol chiqaring va parolni almashtiring.</p>
+      <p class="k-lbl">Shu qurilma</p>${cur ? row(cur, true) : ''}
+      ${others.length ? `<button class="k-btn ln full" id="endAll" style="margin:14px 0 6px;color:#E5484D;border-color:#F3B4B6">${ms('logout')} Boshqa barcha qurilmalardan chiqish</button>
+        <p class="k-lbl" style="margin-top:14px">Boshqa qurilmalar (${others.length})</p>${others.map(x => row(x, false)).join('')}` : `<p class="k-sub" style="margin-top:14px">Boshqa qurilmalarda ochiq emas ✓</p>`}</div>`;
+    box.querySelectorAll('[data-end]').forEach(b => b.onclick = () => busy(b, () => call('session.end', { id: b.dataset.end })).then(() => { toast('Qurilma chiqarildi', 'success'); secDevices(box); }).catch(e => toast(e.message, 'error')));
+    const ea = box.querySelector('#endAll');
+    if (ea) ea.onclick = () => busy(ea, () => call('session.end', { others: true })).then(x => { toast(x.ended + ' ta qurilmadan chiqildi', 'success'); secDevices(box); }).catch(e => toast(e.message, 'error'));
   }
 
   function secAbout(box) {
