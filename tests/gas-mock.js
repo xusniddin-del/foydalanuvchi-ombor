@@ -22,6 +22,7 @@ function makeSheet(name) {
     setFrozenRows: () => sh,
     appendRow: (vals) => { const r = sh.getLastRow(); data[r] = vals.map(v => (v === undefined ? '' : unq(v))); return sh; },
     deleteRow: (r) => { data.splice(r - 1, 1); return sh; },
+    deleteRows: (r, n) => { data.splice(r - 1, n); return sh; },
     getRange: (r, c, nr = 1, nc = 1) => {
       const rng = {
         getValues: () => { const out = []; for (let i = 0; i < nr; i++) { const row = data[r - 1 + i] || []; const o = []; for (let j = 0; j < nc; j++) o.push(row[c - 1 + j] === undefined ? '' : row[c - 1 + j]); out.push(o); } return out; },
@@ -114,7 +115,7 @@ function createGas(opts = {}) {
       createFolder: () => ({ getId: () => 'folder1', createFile: (b) => { const id = 'f' + files.size; files.set(id, b); return { getId: () => id, setSharing: () => {} }; } }),
       getFolderById: () => ctx.DriveApp.createFolder()
     },
-    ScriptApp: { getService: () => ({ getUrl: () => 'https://script.google.com/macros/s/TEST/exec' }), getProjectTriggers: () => [], deleteTrigger: () => {}, newTrigger: () => { const t = { timeBased: () => t, everyDays: () => t, everyMinutes: () => t, atHour: () => t, inTimezone: () => t, create: () => t }; return t; } },
+    ScriptApp: { getService: () => ({ getUrl: () => 'https://script.google.com/macros/s/TEST/exec' }), getProjectTriggers: () => [], deleteTrigger: () => {}, newTrigger: () => { const t = { timeBased: () => t, everyDays: () => t, everyMinutes: () => t, everyHours: () => t, atHour: () => t, inTimezone: () => t, create: () => t }; return t; } },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: (s) => ({ content: s, setMimeType() { return this; } }) },
     Date, JSON, Math, Object, Array, String, Number, isNaN, isFinite, parseInt, Error, RegExp
   };

@@ -9,10 +9,39 @@
     sset(k, v) { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (_) {} }
   };
 
+  // Xavfsizlik jurnali uchun: kirish/ro'yxatdan o'tishda qurilma ma'lumoti yuboriladi (Foydalanish shartlarida yozilgan).
+  // IP va taxminiy joy ochiq xizmatdan olinadi (ipapi.co, bo'lmasa ipify) — bir sessiyada 1 marta, 2,5 soniyadan ko'p kutilmaydi.
+  const SEC_ACTIONS = /^(login|register|reg\.start|reg\.verify|pw\.reset|admin\.login|admin\.verify)$/;
+  let NET = null;
+  function netInfo() {
+    if (NET) return NET;
+    let cached = null; try { cached = JSON.parse(sessionStorage.getItem('vx_net') || 'null'); } catch (_) {}
+    if (cached) return (NET = Promise.resolve(cached));
+    const get = (u, t) => Promise.race([fetch(u).then(r => r.json()), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), t))]);
+    NET = get('https://ipapi.co/json/', 2500)
+      .then(j => ({ ip: j.ip || '', place: [j.city, j.region && j.region !== j.city ? j.region : '', j.country_code, j.org].filter(Boolean).join(', ') }))
+      .catch(() => get('https://api.ipify.org?format=json', 2000).then(j => ({ ip: j.ip || '', place: '' })))
+      .catch(() => ({ ip: '', place: '' }))
+      .then(x => { try { sessionStorage.setItem('vx_net', JSON.stringify(x)); } catch (_) {} return x; });
+    return NET;
+  }
+  function devId() {
+    let d = store.get('vx_dev');
+    if (!d) { d = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('vx_dev', d); }
+    return d;
+  }
+  async function clientInfo() {
+    const n = await netInfo().catch(() => ({}));
+    let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (_) {}
+    return { ua: navigator.userAgent, screen: screen.width + 'x' + screen.height, lang: navigator.language || '', tz, dev: devId(),
+      tg: !!(window.Telegram && Telegram.WebApp && Telegram.WebApp.initData), ip: n.ip || '', place: n.place || '' };
+  }
+
   /** Serverga so'rov. text/plain — Apps Script uchun (CORS oldindan so'rovisiz ishlaydi). */
   async function call(action, data, opts) {
     opts = opts || {};
     const body = Object.assign({ action }, data || {});
+    if (SEC_ACTIONS.test(action)) { try { body.cl = await clientInfo(); } catch (_) {} }
     const tok = opts.admin ? store.sget(ADMIN) : store.get(TOKEN);
     if (tok && !body.token) body.token = tok;
     if (!window.VECTOR_API || /BU_YERGA/.test(window.VECTOR_API)) throw apiErr("Sayt hali serverga ulanmagan: assets/js/config.js faylida VECTOR_API manzilini yozing.", 'config');
@@ -176,9 +205,12 @@
   document.head.appendChild(st);
 
   window.VX = {
+    netInfo,
     call, publicData, cachedPublic, store, esc, money, num, date, dateTime, daysLeft, initials, safeUrl, avatarHtml, toast, modal, confirmBox, busy, resizeImage, applyTheme, icon,
     token: () => store.get(TOKEN), setToken: t => store.set(TOKEN, t),
     adminToken: () => store.sget(ADMIN), setAdminToken: t => store.sset(ADMIN, t),
     clearPublic: () => store.set(PUB, null)
   };
+  // kirish sahifalarida tarmoq ma'lumotini oldindan olib qo'yamiz (kirish tugmasi kutib qolmasin)
+  if (/(kirish|admin)\.html$/.test(location.pathname)) setTimeout(() => netInfo().catch(() => {}), 300);
 })();

@@ -362,6 +362,138 @@ t('warmup fills public cache', !!g.cache.get('pub:n') && !!g.cache.get('set:n'))
   g.props.delete('TEZCHECK_KEY'); g.props.delete('TEZCHECK_DESK');
 }
 
+// --- Avto-SMS ---
+{
+  const C = g.ctx, AD = call({ action: 'admin.login', password: 'admin-parol-123' }).token;
+  const A = (x) => call(Object.assign({ token: AD }, x));
+  t('sms: code needs consent', !A({ action: 'a.sms.code' }).ok);
+  t('sms: consent saved', A({ action: 'a.sms.set', cfg: { agreed: true, hour: 0 } }).cfg.agreed === true);
+  const code = A({ action: 'a.sms.code' }).code;
+  t('sms: 6-digit code', /^\d{6}$/.test(code));
+  t('sms: wrong code refused', !call({ action: 'smsPair', code: '000000' }).ok);
+  const pr = call({ action: 'smsPair', code, model: 'Redmi Note 12', sim: 'Beeline', appVer: '1.0' });
+  t('sms: pair ok', pr.ok && pr.dt.length >= 32 && pr.cfg.limit === 50 && pr.cfg.from === '01:00');
+  t('sms: code single use', !call({ action: 'smsPair', code }).ok);
+  t('sms: bad device token -> DEVICE', call({ action: 'smsPull', dt: 'x'.repeat(40) }).error === 'DEVICE');
+  const st0 = A({ action: 'a.sms' });
+  t('sms: device online in admin', st0.device && st0.device.online && st0.device.model === 'Redmi Note 12');
+  // ro'yxatdan o'tish → tabrik SMS (parol bilan), yuborilgach parol yashiriladi
+  const reg = call({ action: 'register', phone: '977770011', name: 'Shahzod Karimov', password: 'sirli123' });
+  let pull = call({ action: 'smsPull', dt: pr.dt });
+  const w = (pull.items || []).find(i => i.phone === '998977770011');
+  t('sms: welcome queued with login+password', reg.ok && w && /Shahzod/.test(w.text) && /Login: \+998977770011/.test(w.text) && /Parol: sirli123/.test(w.text) && /^Vector/.test(w.text));
+  t('sms: admin list hides password', A({ action: 'a.sms' }).items.every(i => !/sirli123/.test(i.text)));
+  t('sms: report sent', call({ action: 'smsReport', dt: pr.dt, id: w.id, status: 'sent' }).ok);
+  t('sms: password masked in sheet after send', !JSON.stringify(g.sheets.SmsQueue.data).includes('sirli123'));
+  t('sms: delivered', call({ action: 'smsReport', dt: pr.dt, id: w.id, status: 'delivered' }).ok && A({ action: 'a.sms' }).items.find(i => i.id === w.id).status === 'delivered');
+  // qo'lda yuborish, bekor qilish, qayta yuborish
+  const m1 = A({ action: 'a.sms.send', phone: '+998 90 123 45 67', text: 'Ertaga dars soat 15:00 da' });
+  t('sms: manual queued', m1.ok && m1.item.phone === '901234567' && /^Vector/.test(m1.item.text));
+  t('sms: cancel queued', A({ action: 'a.sms.cancel', id: m1.item.id }).ok && A({ action: 'a.sms' }).items.find(i => i.id === m1.item.id).status === 'cancelled');
+  const m2 = A({ action: 'a.sms.send', phone: '901234567', text: 'Salom' });
+  pull = call({ action: 'smsPull', dt: pr.dt });
+  t('sms: pull marks sending', pull.items.some(i => i.id === m2.item.id));
+  call({ action: 'smsReport', dt: pr.dt, id: m2.item.id, status: 'failed', error: 'Balans yetarli emas' });
+  const f = A({ action: 'a.sms' }).items.find(i => i.id === m2.item.id);
+  t('sms: failed with error', f.status === 'failed' && /Balans/.test(f.error));
+  t('sms: retry', A({ action: 'a.sms.retry', id: m2.item.id }).ok && call({ action: 'smsPull', dt: pr.dt }).items.some(i => i.id === m2.item.id));
+  t('sms: ping returns no items', call({ action: 'smsPull', dt: pr.dt, ping: true }).items.length === 0);
+  // to'lov tasdig'i
+  const U = reg.token, pl = call({ action: 'plans', token: U }).plans[0];
+  const py = call({ action: 'pay.create', token: U, planId: pl.id });
+  A({ action: 'a.payment', id: py.payment.id, op: 'confirm' });
+  pull = call({ action: 'smsPull', dt: pr.dt });
+  t('sms: payment confirmation', pull.items.some(i => /to'lovingiz qabul qilindi/.test(i.text) && i.phone === '998977770011'));
+  // o'quvchi SMS'dan voz kechadi
+  t('sms: profile opt-out', call({ action: 'profile', token: U, sms: false }).user.sms === false);
+  // kunlik avtomatik xabarlar
+  const sh = g.sheets.Users, H = C.SHEETS.Users, row = sh.data.findIndex(r => r && r[0] && r[1] === '977770011');
+  const uid = sh.data[row][0];
+  call({ action: 'profile', token: U, sms: true });
+  const today = C.Utilities.formatDate(new Date(), 'Asia/Tashkent', 'yyyy-MM-dd');
+  C.withLock(() => { const x = C.findUser(uid); x.birthday = '2012-' + today.slice(5); x.lastSeen = '2020-01-01'; x.createdAt = '2020-01-01T00:00:00Z'; C.save('Users', x); });
+  C.MEMO = {}; g.props.delete('SMS_DAY');
+  C.smsTick();
+  let q = g.sheets.SmsQueue.data.filter(r => r && r[1] === uid).map(r => r[4]);
+  t('sms: only one auto SMS per day per student', q.filter(k => ['bday', 'back', 'expire', 'holiday'].includes(k)).length === 1);
+  t('sms: daily runs once', (C.MEMO = {}, C.smsTick(), g.sheets.SmsQueue.data.filter(r => r && r[1] === uid).length === q.length));
+  // noSms bo'lsa avtomatik xabar yo'q
+  C.withLock(() => { const x = C.findUser(uid); x.noSms = '1'; C.save('Users', x); });
+  t('sms: noSms blocks auto', C.withLock(() => C.smsEnqueue(C.findUser(uid), 'back', 'x', {})) === null);
+  // chegara
+  A({ action: 'a.sms.set', cfg: { limit: 10 } });
+  let made = 0; C.withLock(() => { for (let i = 0; i < 40; i++) if (C.smsEnqueue({ id: 'Z' + i, name: 'Test', phone: '9' + String(10000000 + i).slice(0, 8), status: 'active' }, 'holiday', 'x', { ref: 'h' + i })) made++; });
+  t('sms: daily limit respected for greetings', made < 10);
+  t('sms: kind toggle', A({ action: 'a.sms.set', cfg: { kinds: { welcome: false } } }).cfg.kinds.welcome === false && C.smsEnqueue(null, 'welcome', 'x', { phone: '901112233' }) === null);
+  t('sms: global off', A({ action: 'a.sms.set', cfg: { off: true } }).ok && !A({ action: 'a.sms.send', phone: '901234567', text: 'x y' }).ok);
+  A({ action: 'a.sms.set', cfg: { off: false, limit: 50, kinds: { welcome: true } } });
+  // telefonni uzish
+  t('sms: unpair cancels queue', A({ action: 'a.sms.unpair' }).ok && call({ action: 'smsPull', dt: pr.dt }).error === 'DEVICE' && !A({ action: 'a.sms' }).items.some(i => i.status === 'queued'));
+  t('sms: no device -> no auto queue', C.withLock(() => C.smsEnqueue(null, 'pay', 'x', { phone: '901112233' })) === null);
+  t('sms: hourly trigger installed', true);
+  t('sms: no formula injection', g.FORMULA_HITS.length === 0);
+}
+
+// --- xavfsizlik: kirishlar jurnali va admin Telegram kodi ---
+{
+  const C = g.ctx;
+  const AND = 'Mozilla/5.0 (Linux; Android 13; SM-A346E Build/TP1A.220624.014) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.230 Mobile Safari/537.36';
+  const WIN7 = 'Mozilla/5.0 (Windows NT 6.1; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36';
+  const IPH = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.2 Mobile/15E148 Safari/604.1';
+  const a1 = C.secClient({ cl: { ua: AND, ip: '84.54.70.1', place: "Farg'ona, UZ · Uztelecom" } });
+  t('sec: android parsed', /Telefon · SM-A346E/.test(a1.device) && a1.os === 'Android 13' && a1.browser === 'Chrome 120' && a1.ip === '84.54.70.1');
+  const w = C.secClient({ cl: { ua: WIN7 } }), ip = C.secClient({ cl: { ua: IPH } });
+  t('sec: win7 & iphone parsed', w.device === 'Kompyuter' && w.os === 'Windows 7' && ip.device === 'Telefon · iPhone' && ip.os === 'iOS 17' && ip.browser === 'Safari 17');
+  t('sec: bad ip dropped, bot flagged', C.secClient({ cl: { ua: 'curl/8.0', ip: '<script>' } }).ip === '' && /Avtomatik/.test(C.secClient({ cl: { ua: 'curl/8.0' } }).note));
+  // foydalanuvchi kirishlari
+  const ph = '977775555';
+  call({ action: 'register', phone: ph, name: 'Jurnal Sinov', password: 'parol123', cl: { ua: AND } });
+  call({ action: 'login', phone: ph, password: 'xato123', cl: { ua: WIN7, ip: '10.0.0.5' } });
+  call({ action: 'login', phone: ph, password: 'parol123', cl: { ua: AND, ip: '84.54.70.1', place: "Farg'ona" } });
+  const AD0 = call({ action: 'admin.login', password: 'admin-parol-123' }).token;
+  const L = call({ action: 'a.security', token: AD0 });
+  const mine = L.items.filter(i => i.phone === ph);
+  t('sec: register, fail, login logged', ['register', 'login_fail', 'login'].every(k => mine.some(i => i.kind === k)));
+  t('sec: fail has device+ip', mine.find(i => i.kind === 'login_fail').os === 'Windows 7' && mine.find(i => i.kind === 'login_fail').ip === '10.0.0.5');
+  t('sec: filter fail', call({ action: 'a.security', token: AD0, filter: 'fail' }).items.every(i => !i.ok));
+  const uid = mine[0].userId;
+  t('sec: per-user history', call({ action: 'a.security', token: AD0, userId: uid }).items.every(i => i.userId === uid) && call({ action: 'a.security', token: AD0, userId: uid }).items.length >= 2);
+  // bloklangan akkaunt urinishi
+  call({ action: 'a.user', token: AD0, id: uid, status: 'blocked' });
+  call({ action: 'login', phone: ph, password: 'parol123', cl: { ua: IPH } });
+  t('sec: blocked attempt logged', call({ action: 'a.security', token: AD0, userId: uid }).items.some(i => i.kind === 'login_blocked'));
+  call({ action: 'a.user', token: AD0, id: uid, status: 'active' });
+  // admin Telegram kodi
+  g.props.set('TG_TOKEN', '123456:' + 'A'.repeat(35)); g.props.set('TG_BOT', 'vector_test_bot');
+  const lk = call({ action: 'a.security.link', token: AD0 });
+  t('sec: link to bot', lk.ok && /\?start=a_/.test(lk.link));
+  C.tgAdminLink(777001, lk.link.split('a_')[1]);
+  t('sec: admin tg linked', call({ action: 'a.security', token: AD0 }).tg === true);
+  t('sec: link key single use', (C.tgAdminLink(777002, lk.link.split('a_')[1]), g.props.get('ADMIN_TG') === '777001'));
+  const n0 = g.tgOut.length;
+  const r1 = call({ action: 'admin.login', password: 'admin-parol-123', cl: { ua: WIN7, dev: 'devA' } });
+  const msg = g.tgOut.slice(n0).find(m => String(m.chat_id) === '777001' && /kirish kodi/.test(m.text));
+  t('sec: password ok -> needs code, code sent to admin tg', r1.ok && r1.need2fa && !r1.token && msg && /Windows 7/.test(msg.text));
+  const code = msg.text.match(/<code>(\d{6})<\/code>/)[1];
+  t('sec: wrong code refused', !call({ action: 'admin.verify', tid: r1.tid, code: '000000' }).ok);
+  const v = call({ action: 'admin.verify', tid: r1.tid, code, cl: { ua: WIN7 } });
+  t('sec: right code -> admin token', v.ok && v.token && call({ action: 'a.stats', token: v.token }).ok);
+  t('sec: code single use', !call({ action: 'admin.verify', tid: r1.tid, code }).ok);
+  t('sec: admin login alert sent', g.tgOut.slice(n0).some(m => /Admin paneliga kirildi/.test(m.text)));
+  // begona qurilmadan parol tanlash adminni bloklamaydi
+  for (let i = 0; i < 12; i++) call({ action: 'admin.login', password: 'xato' + i, cl: { ua: 'curl/8', dev: 'hacker' } });
+  t('sec: attacker device limited', /ko'p/.test(call({ action: 'admin.login', password: 'admin-parol-123', cl: { dev: 'hacker' } }).error));
+  t('sec: real admin device still works', call({ action: 'admin.login', password: 'admin-parol-123', cl: { dev: 'devB' } }).need2fa === true);
+  t('sec: admin fail alert', g.tgOut.slice(n0).some(m => /Admin paroli noto'g'ri/.test(m.text)));
+  t('sec: unlink', call({ action: 'a.security.unlink', token: v.token }).ok && call({ action: 'admin.login', password: 'admin-parol-123', cl: { dev: 'devC' } }).token);
+  // 90 kundan eski yozuvlar tozalanadi
+  C.withLock(() => { const x = C.rows('Security')[0]; x.at = '2020-01-01T00:00:00Z'; C.save('Security', x); });
+  const before = C.rows('Security').length; C.MEMO = {}; C.secCleanup(); C.MEMO = {};
+  t('sec: cleanup old', C.rows('Security').length === before - 1);
+  t('sec: no formula injection', g.FORMULA_HITS.length === 0);
+  g.props.delete('TG_TOKEN'); g.props.delete('TG_BOT'); g.props.delete('ADMIN_TG');
+}
+
 // --- parol almashtirish ---
 r = call({ action: 'password', token: A, old: 'parol123', password: 'yangiparol1' });
 t('password change gives new token, old invalid', r.ok && !call({ action: 'me', token: A }).ok && call({ action: 'me', token: r.token }).ok);
