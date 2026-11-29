@@ -380,7 +380,7 @@ t('warmup fills public cache', !!g.cache.get('pub:n') && !!g.cache.get('set:n'))
   // ro'yxatdan o'tish → tabrik SMS (parol bilan), yuborilgach parol yashiriladi
   const reg = call({ action: 'register', phone: '977770011', name: 'Shahzod Karimov', password: 'sirli123' });
   let pull = call({ action: 'smsPull', dt: pr.dt });
-  const w = (pull.items || []).find(i => i.phone === '+998977770011');
+  const w = (pull.items || []).find(i => i.phone === '998977770011');
   t('sms: welcome queued with login+password', reg.ok && w && /Shahzod/.test(w.text) && /Login: \+998977770011/.test(w.text) && /Parol: sirli123/.test(w.text) && /^Vector/.test(w.text));
   t('sms: admin list hides password', A({ action: 'a.sms' }).items.every(i => !/sirli123/.test(i.text)));
   t('sms: report sent', call({ action: 'smsReport', dt: pr.dt, id: w.id, status: 'sent' }).ok);
@@ -403,7 +403,7 @@ t('warmup fills public cache', !!g.cache.get('pub:n') && !!g.cache.get('set:n'))
   const py = call({ action: 'pay.create', token: U, planId: pl.id });
   A({ action: 'a.payment', id: py.payment.id, op: 'confirm' });
   pull = call({ action: 'smsPull', dt: pr.dt });
-  t('sms: payment confirmation', pull.items.some(i => /to'lovingiz qabul qilindi/.test(i.text) && i.phone === '+998977770011'));
+  t('sms: payment confirmation', pull.items.some(i => /to'lovingiz qabul qilindi/.test(i.text) && i.phone === '998977770011'));
   // o'quvchi SMS'dan voz kechadi
   t('sms: profile opt-out', call({ action: 'profile', token: U, sms: false }).user.sms === false);
   // kunlik avtomatik xabarlar

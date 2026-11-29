@@ -2037,7 +2037,7 @@ function smsPull(req) {
       .slice(0, room).forEach(function (q) {
         q.status = 'sending'; q.pickedAt = String(Date.now()); q.attempts = String(num(q.attempts) + 1); q.updatedAt = String(Date.now());
         save('SmsQueue', q);
-        out.items.push({ id: q.id, phone: '+998' + q.phone, text: q.text });
+        out.items.push({ id: q.id, phone: '998' + q.phone, text: q.text });   // ilova o'zi '+' qo'shadi
       });
     return out;
   });
