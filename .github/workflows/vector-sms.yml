@@ -27,22 +27,32 @@ jobs:
           B64: ${{ secrets.SMS_KEYSTORE_B64 }}
           PASS: ${{ secrets.SMS_KEYSTORE_PASS }}
         run: |
-          if [ -n "$B64" ] && [ -n "$PASS" ]; then
-            # nusxalashda qo'shilib qolgan bo'sh joy va qator tashlashlarni olib tashlaymiz
-            CLEAN=$(printf '%s' "$PASS" | tr -d '\r\n' | sed 's/^[[:space:]"«“]*//;s/[[:space:]"»”]*$//')
-            echo "::add-mask::$CLEAN"
-            printf '%s' "$B64" | tr -d ' \r\n\t' | base64 -d > "$RUNNER_TEMP/sms.jks" || { echo "::error::SMS_KEYSTORE_B64 buzilgan — fayldagi matnni Ctrl+A bilan to'liq nusxalab qayta kiriting"; exit 1; }
-            echo "Kalit fayli: $(stat -c %s "$RUNNER_TEMP/sms.jks") bayt, sha256 $(sha256sum "$RUNNER_TEMP/sms.jks" | cut -c1-12); parol uzunligi: ${#CLEAN}"
-            if ! keytool -list -keystore "$RUNNER_TEMP/sms.jks" -storepass "$CLEAN" >/dev/null 2>&1; then
-              echo "::error::SMS_KEYSTORE_PASS mos kelmadi — SMS_KEYSTORE_PASS.txt dagi 24 belgini qayta kiriting (Update secret)"; exit 1
-            fi
-            echo "SMS_PASS_CLEAN=$CLEAN" >> "$GITHUB_ENV"
-            echo "file=$RUNNER_TEMP/sms.jks" >> "$GITHUB_OUTPUT"
-            echo "have=1" >> "$GITHUB_OUTPUT"
-          else
-            echo "::warning::SMS_KEYSTORE_B64 / SMS_KEYSTORE_PASS yo'q — faqat debug yig'iladi"
-            echo "have=0" >> "$GITHUB_OUTPUT"
+          # SMS_KEYSTORE_B64 ikki xil bo'lishi mumkin:
+          #  1) kalit + parol bitta paketda (tar.gz) — SMS_KEYSTORE_PASS kerak emas (tavsiya)
+          #  2) faqat kalit fayli — parol SMS_KEYSTORE_PASS sirida
+          if [ -z "$B64" ]; then
+            echo "::warning::SMS_KEYSTORE_B64 yo'q — faqat debug yig'iladi"
+            echo "have=0" >> "$GITHUB_OUTPUT"; exit 0
           fi
+          printf '%s' "$B64" | tr -d ' \r\n\t' | base64 -d > "$RUNNER_TEMP/k.bin" 2>/dev/null || { echo "::error::SMS_KEYSTORE_B64 buzilgan — fayldagi matnni to'liq nusxalab qayta kiriting"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/kk"
+          if tar -xzf "$RUNNER_TEMP/k.bin" -C "$RUNNER_TEMP/kk" 2>/dev/null && [ -f "$RUNNER_TEMP/kk/vector-sms.jks" ]; then
+            mv "$RUNNER_TEMP/kk/vector-sms.jks" "$RUNNER_TEMP/sms.jks"
+            CLEAN=$(tr -d '\r\n' < "$RUNNER_TEMP/kk/pass.txt")
+          else
+            mv "$RUNNER_TEMP/k.bin" "$RUNNER_TEMP/sms.jks"
+            # nusxalashda qo'shilib qolgan bo'sh joy, qator va qo'shtirnoqlarni olib tashlaymiz
+            CLEAN=$(printf '%s' "$PASS" | tr -d '\r\n' | sed 's/^[[:space:]"«“]*//;s/[[:space:]"»”]*$//')
+          fi
+          rm -rf "$RUNNER_TEMP/kk" "$RUNNER_TEMP/k.bin"
+          [ -n "$CLEAN" ] && echo "::add-mask::$CLEAN"
+          echo "Kalit fayli: $(stat -c %s "$RUNNER_TEMP/sms.jks") bayt, sha256 $(sha256sum "$RUNNER_TEMP/sms.jks" | cut -c1-12); parol uzunligi: ${#CLEAN}"
+          if ! keytool -list -keystore "$RUNNER_TEMP/sms.jks" -storepass "$CLEAN" >/dev/null 2>&1; then
+            echo "::error::Kalit paroli mos kelmadi — SMS_KEYSTORE_B64 ga «kalit + parol» paketini qo'ying"; exit 1
+          fi
+          echo "SMS_PASS_CLEAN=$CLEAN" >> "$GITHUB_ENV"
+          echo "file=$RUNNER_TEMP/sms.jks" >> "$GITHUB_OUTPUT"
+          echo "have=1" >> "$GITHUB_OUTPUT"
       - name: Debug (tekshiruv)
         if: steps.ks.outputs.have != '1'
         run: gradle -p android-sms assembleDebug --no-daemon
