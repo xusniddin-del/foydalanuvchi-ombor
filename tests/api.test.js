@@ -1,6 +1,7 @@
 // Backend testlari: node tests/api.test.js
 const { createGas } = require('./gas-mock');
 const g = createGas();
+g.props.set('ADMIN_GEO', '0'); // majburiy joylashuv alohida testda tekshiriladi
 g.ctx.setup();
 g.ctx.setAdminPasswordValue('admin-parol-123');
 g.props.set('WORKER_SECRET', 'w'.repeat(64));
@@ -502,6 +503,34 @@ t('warmup fills public cache', !!g.cache.get('pub:n') && !!g.cache.get('set:n'))
   C.withLock(() => { const x = C.rows('Security')[0]; x.at = '2020-01-01T00:00:00Z'; C.save('Security', x); });
   const before = C.rows('Security').length; C.MEMO = {}; C.secCleanup(); C.MEMO = {};
   t('sec: cleanup old', C.rows('Security').length === before - 1);
+  // admin kirishida aniq joylashuv majburiy
+  call({ action: 'a.security.geo', token: v.token, on: true }); g.props.set('ADMIN_TG', '777001');
+  const ng = call({ action: 'admin.login', password: 'admin-parol-123', cl: { dev: 'g1' } });
+  t('geo: no location -> refused', !ng.ok && ng.code === 'geo');
+  t('geo: refusal logged', call({ action: 'a.security', token: v.token, filter: 'admin' }).items.some(i => i.kind === 'admin_nogeo'));
+  const n3 = g.tgOut.length;
+  const gg = call({ action: 'admin.login', password: 'admin-parol-123', cl: { dev: 'g2', geo: { lat: 40.4711, lon: 71.7246, acc: 18 } } });
+  t('geo: with location ok', gg.ok && gg.need2fa);
+  t('geo: map link in telegram', g.tgOut.slice(n3).some(m => /maps\.google\.com\/\?q=40\.47110,71\.72460/.test(m.text) && /±18 m/.test(m.text)));
+  t('geo: stored in journal', call({ action: 'a.security', token: v.token, filter: 'admin' }).items.some(i => i.geo === '40.47110,71.72460 ±18 m'));
+  t('geo: bad coords ignored', C.secClient({ cl: { geo: { lat: 999, lon: 'x' } } }).geo === '');
+  call({ action: 'a.security.geo', token: v.token, on: false });
+  // faol qurilmalar
+  const p2 = '977776666', tgKeep = g.props.get('TG_TOKEN'); g.props.delete('TG_TOKEN');
+  call({ action: 'register', phone: p2, name: 'Qurilma Sinov', password: 'parol123', cl: { ua: AND, ip: '1.1.1.1' } });
+  const s1 = call({ action: 'login', phone: p2, password: 'parol123', cl: { ua: WIN7, ip: '2.2.2.2', place: 'Toshkent' } }).token;
+  const s2 = call({ action: 'login', phone: p2, password: 'parol123', cl: { ua: IPH, ip: '3.3.3.3' } }).token;
+  g.props.set('TG_TOKEN', tgKeep);
+  let my = call({ action: 'sessions', token: s1 }).sessions;
+  t('sess: 3 devices listed, current marked', my.length === 3 && my.filter(x => x.current).length === 1 && my.find(x => x.current).os === 'Windows 7');
+  t('sess: token not exposed', !JSON.stringify(my).includes(s1));
+  const ip7 = my.find(x => /iOS/.test(x.os));
+  t('sess: end one device', call({ action: 'session.end', token: s1, id: ip7.id }).ended === 1 && !call({ action: 'me', token: s2 }).ok);
+  t('sess: cannot end self via id', call({ action: 'session.end', token: s1, id: my.find(x => x.current).id }).ok === false);
+  const ad = call({ action: 'a.sessions', token: v.token }).accounts.find(a => a.phone === p2);
+  t('sess: admin sees account devices', ad && ad.count === 2 && ad.ips === 2);
+  t('sess: end others', call({ action: 'session.end', token: s1, others: true }).ended === 1 && call({ action: 'sessions', token: s1 }).sessions.length === 1);
+  t('sess: admin ends all for user', call({ action: 'a.session.end', token: v.token, userId: ad.userId }).ended === 1 && !call({ action: 'me', token: s1 }).ok);
   t('sec: no formula injection', g.FORMULA_HITS.length === 0);
   g.props.delete('TG_TOKEN'); g.props.delete('TG_BOT'); g.props.delete('ADMIN_TG');
 }

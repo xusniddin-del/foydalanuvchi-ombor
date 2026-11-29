@@ -8,6 +8,7 @@ const { createGas } = require('./gas-mock');
 const ROOT = path.join(__dirname, '..');
 const PORT = Number(process.env.PORT || 8787);
 const g = createGas();
+if (!process.env.GEO) g.props.set('ADMIN_GEO', '0'); // GEO=1 — admin kirishida joylashuv majburiy
 g.ctx.setup();
 g.ctx.setAdminPasswordValue('admin-parol-123');
 { const t = g.call({ action: 'admin.login', password: 'admin-parol-123' }).token; g.call({ action: 'a.settings.save', token: t, settings: { card_number: '5614681403666906', card_holder: 'SHAROFIDDINOV XUSNIDDIN', phone: '+998 90 832 44 36' } }); }

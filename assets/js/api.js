@@ -11,7 +11,7 @@
 
   // Xavfsizlik jurnali uchun: kirish/ro'yxatdan o'tishda qurilma ma'lumoti yuboriladi (Foydalanish shartlarida yozilgan).
   // IP va taxminiy joy ochiq xizmatdan olinadi (ipapi.co, bo'lmasa ipify) — bir sessiyada 1 marta, 2,5 soniyadan ko'p kutilmaydi.
-  const SEC_ACTIONS = /^(login|register|reg\.start|reg\.verify|pw\.reset|admin\.login|admin\.verify)$/;
+  const SEC_ACTIONS = /^(login|register|reg\.start|reg\.verify|pw\.reset|admin\.login|admin\.verify|session\.end)$/;
   let NET = null;
   function netInfo() {
     if (NET) return NET;
@@ -34,7 +34,7 @@
     const n = await netInfo().catch(() => ({}));
     let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (_) {}
     return { ua: navigator.userAgent, screen: screen.width + 'x' + screen.height, lang: navigator.language || '', tz, dev: devId(),
-      tg: !!(window.Telegram && Telegram.WebApp && Telegram.WebApp.initData), ip: n.ip || '', place: n.place || '' };
+      tg: !!(window.Telegram && Telegram.WebApp && Telegram.WebApp.initData), ip: n.ip || '', place: n.place || '', geo: window.VX_GEO || null };
   }
 
   /** Serverga so'rov. text/plain — Apps Script uchun (CORS oldindan so'rovisiz ishlaydi). */
