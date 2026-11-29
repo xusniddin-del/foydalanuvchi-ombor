@@ -28,7 +28,14 @@ jobs:
           PASS: ${{ secrets.SMS_KEYSTORE_PASS }}
         run: |
           if [ -n "$B64" ] && [ -n "$PASS" ]; then
-            echo "$B64" | base64 -d > "$RUNNER_TEMP/sms.jks"
+            # nusxalashda qo'shilib qolgan bo'sh joy va qator tashlashlarni olib tashlaymiz
+            CLEAN=$(printf '%s' "$PASS" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+            echo "::add-mask::$CLEAN"
+            printf '%s' "$B64" | tr -d ' \r\n\t' | base64 -d > "$RUNNER_TEMP/sms.jks" || { echo "::error::SMS_KEYSTORE_B64 buzilgan — fayldagi matnni Ctrl+A bilan to'liq nusxalab qayta kiriting"; exit 1; }
+            if ! keytool -list -keystore "$RUNNER_TEMP/sms.jks" -storepass "$CLEAN" >/dev/null 2>&1; then
+              echo "::error::SMS_KEYSTORE_PASS mos kelmadi — SMS_KEYSTORE_PASS.txt dagi 24 belgini qayta kiriting (Update secret)"; exit 1
+            fi
+            echo "SMS_PASS_CLEAN=$CLEAN" >> "$GITHUB_ENV"
             echo "file=$RUNNER_TEMP/sms.jks" >> "$GITHUB_OUTPUT"
             echo "have=1" >> "$GITHUB_OUTPUT"
           else
@@ -42,7 +49,7 @@ jobs:
         if: steps.ks.outputs.have == '1'
         env:
           SMS_KEYSTORE_FILE: ${{ steps.ks.outputs.file }}
-          SMS_KEYSTORE_PASS: ${{ secrets.SMS_KEYSTORE_PASS }}
+          SMS_KEYSTORE_PASS: ${{ env.SMS_PASS_CLEAN }}
         run: |
           gradle -p android-sms assembleRelease --no-daemon
           cp android-sms/app/build/outputs/apk/release/app-release.apk Vector-SMS.apk
