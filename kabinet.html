@@ -737,6 +737,7 @@
         ${PSECS.map(([k, t, i]) => `<a href="${k[0] === '#' ? k : '#profil/' + k}" ${k === sec ? 'aria-current="page"' : ''}>${ms(i)}${t}</a>`).join('')}
         <button type="button" id="langRow">${ms('language')}Ilova tili<span class="val" id="langNow">${LN[LG()]}</span></button>
         <button type="button" id="darkRow" aria-pressed="${dark}">${ms('dark_mode')}Tungi rejim<span class="k-sw ${dark ? 'on' : ''}"></span></button>
+        ${ME.sms === undefined ? '' : `<button type="button" id="smsRow" aria-pressed="${ME.sms}" title="Obuna, to'lov va tabriklar haqida SMS">${ms('smartphone')}SMS xabarlar<span class="k-sw ${ME.sms ? 'on' : ''}"></span></button>`}
         <button type="button" class="out" id="outRow">${ms('logout')}Ilovadan chiqish</button></nav>
       <section id="psec" style="min-width:0"></section></div>`;
     $('#outRow').onclick = logout;
@@ -746,6 +747,11 @@
       lm.el.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { lm.close(); if (window.vectorSetLang) vectorSetLang(b.dataset.l); });
     };
     $('#darkRow').onclick = () => { const t = (ME.theme || '') === 'dark' ? 'light' : 'dark'; ME.theme = t; VX.applyTheme(t); const b = $('#darkRow'); b.setAttribute('aria-pressed', t === 'dark'); b.querySelector('.k-sw').classList.toggle('on', t === 'dark'); call('profile', { theme: t }).then(() => drop('me')).catch(() => {}); };
+    const sr = $('#smsRow');
+    if (sr) sr.onclick = () => {
+      const on = !ME.sms; ME.sms = on; sr.setAttribute('aria-pressed', on); sr.querySelector('.k-sw').classList.toggle('on', on);
+      call('profile', { sms: on }).then(() => { drop('me'); toast(on ? 'SMS xabarlar yoqildi' : "SMS xabarlar o'chirildi"); }).catch(() => {});
+    };
     const box = $('#psec');
     await ({ malumot: secInfo, obuna: secSub, sertifikat: secCert, buyurtma: secOrders, haqida: secAbout, donat: secDonate, jamoa: secTeam, dostlar: secRef, taklif: secIdea, yordam: secHelp, qoida: secRules }[sec])(box, m);
   }
