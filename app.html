@@ -731,7 +731,7 @@
         : (L.watched ? '<p class="pill gn" style="margin-top:14px">✓ Tugatilgan</p>' : `<button class="btn or" type="button" id="done" style="margin-top:16px">${ic('check', 1)} Darsni tugatdim</button>`)}
         <div style="display:flex;gap:10px;margin-top:16px">${r.prev ? `<a class="btn ln" href="#dars/${esc(r.prev)}">${ic('caret-left')} Oldingi</a>` : ''}${r.next ? `<a class="btn" href="#dars/${esc(r.next)}" id="nxt" ${L.watched ? '' : 'hidden'}>Keyingi dars ${ic('caret-right')}</a>` : ''}</div>
       </div></div>`);
-    const pl = $('#play'); if (pl) pl.onclick = () => VPlayer.mount($('#vid'), L.youtube, { name: ME && ME.name, phone: ME && ME.phone, title: L.title, autoplay: 1 });
+    const pl = $('#play'); if (pl) pl.onclick = () => VPlayer.mount($('#vid'), L.youtube, { name: ME && ME.name, phone: ME && ME.phone, title: L.title, key: 'L' + L.id, free: L.watched, autoplay: 1 });
     const showNext = () => { const n = $('#nxt'); if (n) n.hidden = false; };
     const dn = $('#done'); if (dn) dn.onclick = () => busy(dn, async () => { await VX.call('watched', { id }); drop('courses'); toast('Ajoyib! Dars tugatildi.', 'success'); dn.outerHTML = '<p class="pill gn" style="margin-top:14px">✓ Tugatilgan</p>'; showNext(); }).catch(x => toast(x.message, 'error'));
     app.querySelectorAll('.opt').forEach(b => b.onclick = () => { const q = b.dataset.q; ans[q] = Number(b.dataset.o); app.querySelectorAll(`.opt[data-q="${q}"]`).forEach(x => { x.setAttribute('aria-pressed', x === b); x.classList.remove('good', 'bad'); }); });

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sertifikatni tekshirish — VECTOR</title>
+<meta name="description" content="Vector ta'lim platformasi sertifikatining haqiqiyligini ID raqami orqali tekshiring.">
+<meta name="theme-color" content="#1E2235">
+<link rel="icon" href="assets/img/vector-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; font-family: Inter, system-ui, sans-serif; background: #F4F6FB; color: #E8ECF6; display: flex; flex-direction: column; align-items: center; padding: 40px 16px 60px; }
+  a { color: inherit; }
+  .top { width: min(100%, 1100px); display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px; }
+  .logo { display: flex; align-items: center; gap: 10px; color: #0B1E4F; font-weight: 900; font-size: 22px; text-decoration: none; letter-spacing: .02em; }
+  .logo img { width: 40px; height: 40px; border-radius: 12px; }
+  .back { color: #64748B; font-weight: 600; font-size: 14px; text-decoration: none; }
+  .card { width: min(100%, 560px); background: #2B3044; border-radius: 22px; padding: clamp(28px, 5vw, 44px); box-shadow: 0 20px 60px rgba(15,23,42,.25); text-align: center; }
+  .cup { width: 80px; height: 80px; border-radius: 50%; margin: 0 auto 18px; background: linear-gradient(135deg, #1E63F0, #0B3FB8); display: grid; place-items: center; }
+  .cup svg { width: 38px; height: 38px; fill: #0B1430; }
+  h1 { margin: 0; font-size: clamp(34px, 6vw, 54px); font-weight: 800; line-height: 1.08; letter-spacing: -.01em; }
+  .sub { margin: 10px 0 26px; color: #8C95B4; font-size: 14px; }
+  form { display: flex; gap: 10px; }
+  input { flex: 1; min-width: 0; height: 48px; border-radius: 10px; border: 1.5px solid #4A5170; background: transparent; color: #fff; padding: 0 14px; font: 500 16px Inter, sans-serif; }
+  input::placeholder { color: #8C95B4; } input:focus { outline: none; border-color: #1E63F0; }
+  button { height: 48px; border: 0; border-radius: 10px; padding: 0 18px; background: #1E63F0; color: #fff; font: 700 15px Inter, sans-serif; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+  button:disabled { opacity: .6; }
+  button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+  .hint { margin-top: 16px; padding: 18px; border-radius: 10px; background: #383E58; border: 1px solid #454C69; color: #8C95B4; font-size: 13px; text-align: left; }
+  .res { width: min(100%, 900px); margin-top: 28px; display: flex; flex-direction: column; gap: 18px; }
+  .box { background: #2B3044; border-radius: 18px; padding: 26px; text-align: left; box-shadow: 0 16px 40px rgba(15,23,42,.18); }
+  .box.ok { border-top: 6px solid #FFB800; } .box.bad { border-top: 6px solid #E5484D; }
+  .who { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .who .ic { width: 72px; height: 72px; border-radius: 50%; background: linear-gradient(135deg, #FFD54A, #FF9F00); display: grid; place-items: center; flex: none; }
+  .who .ic svg { width: 34px; height: 34px; fill: #fff; }
+  .who h2 { margin: 0; font-size: clamp(22px, 3.4vw, 32px); flex: 1; min-width: 200px; }
+  .tag { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 20px; font-weight: 700; font-size: 14px; background: rgba(34,197,94,.14); color: #4ADE80; }
+  .tag.no { background: rgba(229,72,77,.15); color: #FF8A8E; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 20px; }
+  .cell { background: #fff; color: #0F172A; border-radius: 12px; padding: 14px 16px; }
+  .cell small { display: block; color: #64748B; font-size: 12px; margin-bottom: 4px; } .cell b { font-size: 16px; word-break: break-word; }
+  .prev img { width: 100%; border-radius: 12px; display: block; }
+  .nf { text-align: center; color: #C3CAE0; }
+  .foot { margin-top: 30px; color: #94A3B8; font-size: 13px; text-align: center; }
+</style>
+</head>
+<body>
+<header class="top"><a class="logo" href="./"><img src="assets/img/vector-logo.png" alt="">VECTOR</a><a class="back" href="./">← Bosh sahifa</a></header>
+<main class="card">
+  <div class="cup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V17h3v2H8v-2h3v-2.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3V3zm0 4H6v1a2 2 0 0 0 1 1.7V7zm10 0v2.7A2 2 0 0 0 18 8V7h-1z"/></svg></div>
+  <h1>Sertifikatni Tekshirish</h1>
+  <p class="sub">Sertifikat ID sini kiriting va uni tekshiring</p>
+  <form id="f"><input id="q" inputmode="numeric" autocomplete="off" placeholder="Sertifikat ID sini kiriting... (Raqam)" aria-label="Sertifikat ID"><button type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Izlash</button></form>
+  <div class="hint">Misol: https://vectortalim.uz/tekshirish?id=100001</div>
+</main>
+<section class="res" id="res" aria-live="polite"></section>
+<p class="foot">Sertifikatlar Vector onlayn ta'lim platformasi tomonidan beriladi · <a href="./">vectortalim.uz</a></p>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/api.js"></script>
+<script src="assets/js/vcert.js"></script>
+<script>
+(function () {
+  const { esc, date } = VX, f = document.getElementById('f'), q = document.getElementById('q'), res = document.getElementById('res');
+  const CUP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V17h3v2H8v-2h3v-2.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3V3z"/></svg>';
+  async function check(id) {
+    id = String(id || '').replace(/\D/g, '');
+    if (!id) { q.focus(); return; }
+    const b = f.querySelector('button'); b.disabled = true;
+    res.innerHTML = '<div class="box nf">Tekshirilmoqda…</div>';
+    history.replaceState(null, '', '?id=' + id);
+    try {
+      const r = await VX.call('cert.verify', { id });
+      if (!r.found) { res.innerHTML = `<div class="box bad nf"><b style="font-size:20px">Sertifikat topilmadi</b><p>№ ${esc(id)} raqamli sertifikat Vector bazasida yo'q. Raqamni to'g'ri kiritganingizni tekshiring.</p></div>`; return; }
+      const c = r.cert;
+      res.innerHTML = `<div class="box ${c.valid ? 'ok' : 'bad'}"><div class="who"><span class="ic">${CUP}</span><h2>${esc(c.name)}</h2><span class="tag ${c.valid ? '' : 'no'}">${c.valid ? '✓ Tasdiqlangan' : '✕ Bekor qilingan'}</span></div>
+        <div class="grid"><div class="cell"><small>Kurs</small><b>${esc(c.course)}</b></div><div class="cell"><small>Sertifikat ID</small><b>${esc(c.num)}</b></div><div class="cell"><small>Berilgan sana</small><b>${date(c.issuedAt)}</b></div><div class="cell"><small>Yakuniy imtihon natijasi</small><b>${c.percent}%</b></div></div></div>
+        ${c.valid ? '<div class="box prev" id="pv"></div>' : ''}`;
+      if (c.valid) VCert.canvas({ num: c.num, name: c.name, course: c.course, issuedAt: c.issuedAt, score: c.percent, total: 100 }).then(cv => { const im = new Image(); im.alt = 'Sertifikat ' + c.num; im.src = cv.toDataURL('image/jpeg', .88); const p = document.getElementById('pv'); if (p) p.appendChild(im); }).catch(() => {});
+    } catch (e) { res.innerHTML = `<div class="box bad nf">${esc(e.message)}</div>`; }
+    finally { b.disabled = false; }
+  }
+  f.onsubmit = e => { e.preventDefault(); check(q.value); };
+  q.oninput = () => { q.value = q.value.replace(/\D/g, '').slice(0, 10); };
+  const id = new URLSearchParams(location.search).get('id');
+  if (id) { q.value = id.replace(/\D/g, ''); check(id); }
+})();
+</script>
+</body>
+</html>

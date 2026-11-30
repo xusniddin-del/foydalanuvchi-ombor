@@ -8,7 +8,7 @@
 <link rel="icon" href="assets/img/vector-logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL@24,500,1&icon_names=add_a_photo,android,arrow_back,arrow_back_ios_new,arrow_forward,auto_awesome,badge,balance,block,bug_report,cake,call,campaign,check,check_circle,checkroom,close,cloud,code,computer,content_copy,copyright,credit_card,currency_exchange,dark_mode,description,devices,diamond,done,done_all,download,emoji_events,error,event_available,event_busy,event_repeat,expand_more,face,folder_open,gavel,grade,group,group_add,groups,handshake,help,info,input,language,light,lightbulb,local_shipping,location_on,lock,login,logout,menu,menu_book,military_tech,mode,north_east,note,notifications,orders,paid,password,payments,pending,person,phone,phone_iphone,photo_camera,pill,play_arrow,play_circle,quiz,radio,receipt_long,redeem,road,rocket_launch,savings,schedule,school,search,send,share,shield,shop,shopping_bag,shopping_basket,skeleton,smart_display,smartphone,store,subscriptions,support_agent,tab,tablet,tabs,tag,thumb_up,undo,verified,visibility,visibility_off,volunteer_activism,work,workspace_premium&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL@24,500,1&icon_names=add_a_photo,android,arrow_back,arrow_back_ios_new,arrow_forward,auto_awesome,badge,balance,block,bug_report,cake,call,campaign,check,check_circle,checkroom,close,cloud,code,computer,content_copy,copyright,credit_card,currency_exchange,dark_mode,description,devices,diamond,done,done_all,download,emoji_events,error,event_available,event_busy,event_repeat,expand_more,face,fact_check,favorite,folder_open,forum,gavel,grade,group,group_add,groups,handshake,help,info,input,language,leaderboard,light,lightbulb,local_shipping,location_on,lock,login,logout,menu,menu_book,military_tech,mode,north_east,note,notifications,orders,paid,password,payments,pending,person,phone,phone_iphone,photo_camera,pill,play_arrow,play_circle,quiz,radio,receipt_long,redeem,road,rocket_launch,savings,schedule,school,search,send,share,shield,shop,shopping_bag,shopping_basket,skeleton,smart_display,smartphone,store,subscriptions,support_agent,tab,tablet,tabs,tag,thumb_up,undo,verified,visibility,visibility_off,volunteer_activism,work,workspace_premium&display=block" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/app.css">
 <link rel="stylesheet" href="assets/css/site.css">
 <style>
@@ -315,6 +315,118 @@
   .k-rule b { display: block; font-size: 16px; margin-bottom: 4px; } .k-rule p { margin: 0; color: var(--k-ink2); line-height: 1.6; font-size: 15px; }
   .k-cert { display: flex; align-items: center; gap: 16px; padding: 16px 20px; border-radius: 18px; background: linear-gradient(120deg, #FFF7EA, #FFFFFF); border: 1.5px solid #FFD9A8; margin-top: 12px; color: #0F172A; }
   .k-cert i { width: 50px; height: 50px; border-radius: 14px; background: var(--k-orange); color: #fff; display: grid; place-items: center; font-style: normal; flex: none; }
+  /* ===== kurs/dars sahifasi (Figma maketi) ===== */
+  .kx-head { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+  .kx-head h1 { margin: 0; font-size: clamp(20px, 2.4vw, 26px); font-weight: 800; letter-spacing: -.01em; }
+  .kx-head small { color: var(--k-muted); font-size: 13px; }
+  .kx-hav { width: 54px; height: 54px; border-radius: 50%; overflow: hidden; flex: none; background: var(--k-blue-l); color: var(--k-blue); display: grid; place-items: center; }
+  .kx-hav img { width: 100%; height: 100%; object-fit: cover; }
+  .kx-prog { margin-bottom: 22px; } .kx-prog small { color: var(--k-muted); font-size: 12px; }
+  .kx-prog > div { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--k-muted); } .kx-prog .k-progress { flex: 1; height: 6px; }
+  .kx-grid { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 22px; align-items: start; }
+  .kx-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .kx-side { display: flex; flex-direction: column; gap: 12px; position: sticky; top: 92px; max-height: calc(100vh - 110px); overflow: auto; padding-bottom: 4px; }
+  .kx-mod { background: var(--k-card); border: 1px solid var(--k-line); border-radius: 18px; padding: 4px 12px; }
+  .kx-mod summary { list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px 4px; font-weight: 700; font-size: 15px; cursor: pointer; }
+  .kx-mod summary::-webkit-details-marker { display: none; }
+  .kx-mod summary .ms { transition: transform .2s; color: var(--k-muted); } .kx-mod[open] summary .ms { transform: rotate(180deg); }
+  .kx-ls { display: flex; align-items: center; gap: 10px; padding: 7px 6px; margin: 0 -4px 6px; border-radius: 12px; color: var(--k-ink); font-size: 14px; }
+  .kx-ls b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  a.kx-ls:hover { background: var(--k-soft); color: var(--k-ink); } .kx-ls.cur { background: var(--k-blue-l); box-shadow: inset 0 0 0 1.5px var(--k-blue); }
+  .kx-ls.lock { opacity: .75; cursor: not-allowed; }
+  .kx-ls .th { position: relative; width: 84px; aspect-ratio: 16/9; border-radius: 10px; overflow: hidden; flex: none; background: #0B1430; }
+  .kx-ls .th img { width: 100%; height: 100%; object-fit: cover; }
+  .kx-ls .th i { position: absolute; inset: 0; margin: auto; width: 28px; height: 28px; border-radius: 50%; background: #fff; color: var(--k-blue); display: grid; place-items: center; font-style: normal; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+  .kx-ls .th i .ms { font-size: 17px; } .kx-ls .th i.ok { background: #12A150; color: #fff; }
+  .kx-vid { border-radius: 26px; }
+  .kx-tabs { display: flex; gap: 22px; padding: 0 4px; }
+  .kx-tabs button { border: 0; background: none; padding: 4px 0; font: 600 14px Inter, sans-serif; color: var(--k-muted); cursor: pointer; border-bottom: 2px solid transparent; }
+  .kx-tabs button[aria-selected="true"] { color: var(--k-blue); border-color: var(--k-blue); }
+  .kx-cap { color: var(--k-muted); font-size: 13px; font-weight: 600; margin-bottom: 10px; }
+  .kx-info h3 { margin: 0 0 10px; font-size: 17px; } .kx-info p { margin: 0; white-space: pre-line; line-height: 1.65; color: var(--k-ink2); }
+  .kx-meta { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 16px; color: var(--k-muted); font-size: 13px; align-items: center; } .kx-meta span { display: inline-flex; align-items: center; gap: 5px; } .kx-meta .ms { font-size: 18px; }
+  .kx-nav { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .k-btn[aria-disabled="true"] { opacity: .55; }
+  .kx-cert { display: flex; align-items: center; gap: 14px; padding: 16px 18px; }
+  .kx-cert > i { width: 46px; height: 46px; border-radius: 14px; background: #FFF3E0; color: var(--k-orange); display: grid; place-items: center; font-style: normal; flex: none; }
+  .kx-cert > div { flex: 1; min-width: 0; } .kx-cert b { display: block; } .kx-cert small { color: var(--k-muted); font-size: 13px; }
+  /* test */
+  .kx-lead { margin: 0; font-weight: 700; font-size: 15px; }
+  .kx-tinfo { display: flex; flex-direction: column; gap: 10px; }
+  .kx-trow { display: flex; align-items: center; gap: 14px; padding: 12px 16px; background: var(--k-card); border: 1px solid var(--k-line); border-radius: 14px; }
+  .kx-trow i { width: 38px; height: 38px; border-radius: 10px; background: var(--k-blue); color: #fff; display: grid; place-items: center; font-style: normal; flex: none; }
+  .kx-trow b { flex: 1; font-weight: 600; font-size: 15px; } .kx-trow span { color: var(--k-ink2); font-size: 14px; text-align: right; }
+  .kx-q small { font-weight: 600; } .kx-q h3 { margin: 0 0 14px; font-size: 18px; line-height: 1.4; }
+  .kx-opts { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+  .kx-opt { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 14px 16px; border-radius: 14px; border: 1.5px solid var(--k-line); background: var(--k-card); color: var(--k-ink); font: 600 15px Inter, sans-serif; cursor: pointer; }
+  .kx-opt i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #94A3B8; flex: none; }
+  .kx-opt:hover { border-color: var(--k-blue); }
+  .kx-opt[aria-checked="true"] { border-color: var(--k-blue); background: var(--k-blue-l); } .kx-opt[aria-checked="true"] i { border: 7px solid var(--k-blue); }
+  .kx-opt.good { border-color: #12A150; background: #E3F8EC; } .kx-opt.bad { border-color: #E5484D; background: #FDECEC; }
+  [data-theme="dark"] .kx-opt.good { background: #0F2E22; } [data-theme="dark"] .kx-opt.bad { background: #3A1616; }
+  .kx-opt:disabled { cursor: default; }
+  .kx-end { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; }
+  .kx-end h2 { margin: 0; } .kx-end p { margin: 0; color: var(--k-muted); line-height: 1.5; }
+  .kx-end .acts { display: flex; gap: 12px; margin-top: 10px; width: 100%; } .kx-end .acts > * { flex: 1; }
+  /* izohlar */
+  .kx-rv { padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; } .kx-rv h2 { margin: 0; font-size: 16px; }
+  .kx-avg { display: flex; align-items: center; gap: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--k-line); }
+  .kx-avg > b { font-size: 46px; font-weight: 800; line-height: 1; } .kx-avg small { display: block; color: var(--k-muted); font-size: 12px; }
+  .kx-stars { display: inline-flex; gap: 2px; color: #CBD5E1; font-size: 20px; line-height: 1; } .kx-stars i { font-style: normal; } .kx-stars i.on { color: var(--k-blue); } .kx-stars.sm { font-size: 13px; }
+  .kx-rlist { display: flex; flex-direction: column; gap: 10px; max-height: 420px; overflow: auto; }
+  .kx-ri { border: 1px solid var(--k-line); background: var(--k-soft); border-radius: 12px; padding: 10px 14px; }
+  .kx-ri .top { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; } .kx-ri time { color: var(--k-muted); font-size: 12px; }
+  .kx-ri p { margin: 6px 0 0; font-size: 13px; color: var(--k-ink2); white-space: pre-line; }
+  .modal.kx-rvwrap { background: #0D3B9E; color: #fff; border-radius: 26px; max-width: 540px; }
+  .kx-rvm { display: flex; flex-direction: column; gap: 14px; } .kx-rvm h2 { margin: 0; text-align: center; color: #fff; }
+  .kx-rvm .who { display: flex; gap: 12px; align-items: center; } .kx-rvm .who b { text-decoration: underline; } .kx-rvm .who small { display: block; opacity: .75; font-size: 12px; }
+  .kx-pick { display: flex; gap: 6px; } .kx-pick button { border: 0; background: none; font-size: 32px; line-height: 1; color: transparent; -webkit-text-stroke: 1.5px rgba(255,255,255,.8); cursor: pointer; padding: 0 2px; }
+  .kx-pick button.on { color: #FFC107; -webkit-text-stroke: 0; }
+  .kx-rvm textarea { width: 100%; border-radius: 14px; border: 1px solid rgba(255,255,255,.4); background: rgba(255,255,255,.06); color: #fff; padding: 12px 14px; font: 400 14px Inter, sans-serif; resize: vertical; }
+  .kx-rvm textarea::placeholder { color: rgba(255,255,255,.6); } .kx-rvm .err { color: #FFD1D1; margin: 0; }
+  .kx-rvm .acts { display: flex; gap: 12px; } .kx-rvm .acts button { flex: 1; min-height: 46px; border-radius: 24px; font: 600 16px Inter, sans-serif; cursor: pointer; }
+  .kx-rvm .o { background: transparent; color: #fff; border: 1.5px solid #fff; } .kx-rvm .w { background: #fff; color: #0D3B9E; border: 0; }
+  /* chat */
+  .kx-chat { border: 1.5px solid #9CC0FF; border-radius: 20px; overflow: hidden; display: flex; flex-direction: column; height: 480px; background: var(--k-card); }
+  .kx-chat .hd { display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-bottom: 1px solid var(--k-line); } .kx-chat .hd small { display: block; color: var(--k-muted); font-size: 12px; }
+  .kx-chat .msgs { flex: 1; overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 8px;
+    background: linear-gradient(180deg, #B9D5F5, #BFE3D6); background-image: radial-gradient(rgba(255,255,255,.35) 1.5px, transparent 1.5px), linear-gradient(180deg, #B9D5F5, #BFE3D6); background-size: 22px 22px, 100% 100%; }
+  [data-theme="dark"] .kx-chat .msgs { background-image: radial-gradient(rgba(255,255,255,.06) 1.5px, transparent 1.5px), linear-gradient(180deg, #14243F, #10302A); }
+  .kx-chat .bub { max-width: 78%; padding: 8px 12px; border-radius: 16px 16px 16px 4px; background: #fff; color: #0F172A; align-self: flex-start; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .kx-chat .bub.me { align-self: flex-end; background: var(--k-blue); color: #fff; border-radius: 16px 16px 4px 16px; }
+  .kx-chat .bub.ai small { color: #7A5AF8; } .kx-chat .bub small { font-weight: 700; font-size: 11px; color: var(--k-blue); }
+  .kx-chat .bub p { margin: 2px 0; white-space: pre-wrap; word-break: break-word; font-size: 14px; line-height: 1.45; }
+  .kx-chat .bub time { display: block; text-align: right; font-size: 10px; opacity: .6; } .kx-chat .bub.pending { opacity: .7; }
+  .kx-chat0 { margin: auto; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; color: #1E3A5F; max-width: 320px; }
+  .kx-chat0 .ms { font-size: 40px; color: var(--k-blue); } .kx-chat0 span { font-size: 13px; }
+  .kx-chat .in { display: flex; gap: 8px; padding: 10px 14px; background: transparent; margin-top: -62px; position: relative; }
+  .kx-chat .in input { flex: 1; min-height: 42px; border-radius: 22px; border: 1px solid var(--k-line); padding: 0 16px; font: 400 14px Inter, sans-serif; background: var(--k-card); color: var(--k-ink); }
+  .kx-chat .in button { width: 42px; height: 42px; border-radius: 50%; border: 0; background: var(--k-blue); color: #fff; display: grid; place-items: center; cursor: pointer; }
+  .kx-chat .msgs { padding-bottom: 70px; }
+  /* mahsulot */
+  .kx-pgrid { display: grid; grid-template-columns: 1.1fr 1.1fr .9fr; gap: 16px; align-items: start; }
+  .kx-pimg { background: var(--k-blue); border-radius: 22px; aspect-ratio: 1; display: grid; place-items: center; overflow: hidden; color: #fff; }
+  .kx-pimg img { width: 100%; height: 100%; object-fit: contain; } .kx-pimg .ms { font-size: 80px; }
+  .kx-pinfo h1 { margin: 0 0 22px; font-size: 24px; } .kx-pinfo p { margin: 0; white-space: pre-line; color: var(--k-muted); line-height: 1.55; }
+  .kx-pbuy { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .kx-pbuy .price { border: 1px solid var(--k-line); border-radius: 14px; padding: 14px 16px; background: var(--k-soft); }
+  .kx-pbuy .price b { display: block; color: var(--k-orange); font-size: 17px; } .kx-pbuy .price small { color: var(--k-muted); font-size: 12px; }
+  .kx-pbuy .qty { border: 1px solid var(--k-line); border-radius: 14px; padding: 8px 12px; } .kx-pbuy .qty small { color: var(--k-muted); font-size: 12px; }
+  .kx-pbuy .qty > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; font-size: 13px; }
+  .kx-step { display: inline-flex; align-items: center; border: 1px solid var(--k-line); border-radius: 10px; overflow: hidden; }
+  .kx-step button { width: 32px; height: 30px; border: 0; background: var(--k-soft); color: var(--k-ink); font-size: 18px; cursor: pointer; } .kx-step b { min-width: 30px; text-align: center; font-size: 14px; }
+  .kx-pbuy .tot { color: var(--k-blue); font-weight: 700; font-size: 17px; padding: 0 4px; }
+  /* sertifikatlar */
+  .kx-certs { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+  .kx-cc { border: 0; padding: 0; border-radius: 16px; overflow: hidden; background: var(--k-card); box-shadow: 0 0 0 1px var(--k-line); cursor: pointer; text-align: left; display: flex; flex-direction: column; }
+  .kx-cc .pv { aspect-ratio: 1.414; background: var(--k-soft); } .kx-cc canvas { width: 100%; height: 100%; display: block; }
+  .kx-cc b { background: var(--k-blue); color: #fff; padding: 9px 12px; font-size: 14px; }
+  .kx-cc:hover { box-shadow: 0 0 0 2px var(--k-blue); }
+  .modal.kx-wide { max-width: 720px; } .kx-cbig { width: 100%; aspect-ratio: 1.414; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 3px var(--k-blue); } .kx-cbig img { width: 100%; display: block; }
+  @media (max-width: 960px) {
+    .kx-grid { grid-template-columns: 1fr; } .kx-side { position: static; max-height: none; order: 2; } .kx-main { order: 1; }
+    .kx-pgrid { grid-template-columns: 1fr; } .kx-pimg { aspect-ratio: 4/3; }
+  }
 </style>
 </head>
 <body>
@@ -328,6 +440,7 @@
 <script src="assets/js/api.js"></script>
 <script src="assets/js/site.js"></script>
 <script src="assets/js/vplayer.js"></script>
+<script src="assets/js/vcert.js"></script>
 <script>
 (function () {
   'use strict';
@@ -424,12 +537,12 @@
 
   // ================= MARSHRUTLAR =================
   const ALIAS = { bosh: 'kurslar', obuna: 'premium', coin: 'bildirishnoma' };
-  const routes = { kurslar: pCourses, kurs: pCourse, dars: pLesson, premium: pPremium, dokon: pShop, liderlar: pLeaders, bildirishnoma: pNotif, profil: pProfile };
+  const routes = { kurslar: pCourses, kurs: pCourse, dars: pLesson, test: id => pLesson(id, 'test'), imtihon: pExam, premium: pPremium, dokon: pShop, mahsulot: pProduct, liderlar: pLeaders, bildirishnoma: pNotif, profil: pProfile };
   async function go(silent) {
     let [name, id] = (location.hash.replace('#', '') || 'kurslar').split('/');
     if (ALIAS[name]) { location.replace('#' + ALIAS[name]); return; }
     const fn = routes[name] || pCourses;
-    if (silent === true) { if (name === 'dars' || document.querySelector('.modal-bg')) return; const y = scrollY; try { await fn(id); } catch (_) {} window.scrollTo(0, y); return; }
+    if (silent === true) { if (name === 'dars' || name === 'imtihon' || name === 'test' || document.querySelector('.modal-bg')) return; const y = scrollY; try { await fn(id); } catch (_) {} window.scrollTo(0, y); return; }
     ROUTE_ID++;
     view.innerHTML = '<div class="skeleton" style="height:90px;border-radius:22px"></div><div class="skeleton" style="height:340px;margin-top:24px;border-radius:22px"></div>';
     window.scrollTo(0, 0);
@@ -468,75 +581,239 @@
     draw();
   }
 
+  // ================= KURS VA DARS SAHIFALARI (yon menyu: modullar) =================
+  const TEACHER = c => c.teacher || 'Xusniddin Sharofiddinov';
+  const stars = (n, cls) => `<span class="kx-stars ${cls || ''}" aria-label="${n} / 5">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= Math.round(n) ? 'on' : ''}">★</i>`).join('')}</span>`;
+  function courseHead(co, right) {
+    return `<div class="kx-head"><span class="kx-hav">${safeUrl(co.image) ? `<img src="${esc(co.image)}" alt="">` : ms('school', 1)}</span>
+      <div style="flex:1;min-width:0"><h1>${esc(co.title)}</h1><small>Ustoz: ${esc(TEACHER(co))}</small></div>${right || ''}</div>
+      <div class="kx-prog"><small>O'qish jarayoni</small><div><span>${co.percent}%</span><div class="k-progress"><i style="width:${co.percent}%"></i></div></div></div>`;
+  }
+  function lessonSide(co, cur) {
+    const groups = [];
+    co.lessons.forEach((l, i) => { const name = l.module || 'Darslar'; let g = groups.find(x => x.name === name); if (!g) groups.push(g = { name, list: [] }); g.list.push(Object.assign({ n: i + 1 }, l)); });
+    const open = groups.findIndex(g => g.list.some(l => l.id === cur)), oi = open >= 0 ? open : 0;
+    return `<nav class="kx-side" aria-label="Darslar">${groups.map((g, gi) => `<details class="kx-mod" ${gi === oi ? 'open' : ''}><summary>${g.name === 'Darslar' ? 'Darslar' : 'Modul: ' + esc(g.name)}${ms('expand_more')}</summary>
+      ${g.list.map(l => { const th = `<span class="th">${safeUrl(co.image) ? `<img src="${esc(co.image)}" alt="" loading="lazy">` : ''}${l.locked ? `<i>${ms('lock', 1)}</i>` : l.watched ? `<i class="ok">${ms('check')}</i>` : ''}</span><b>${esc(l.title || l.n + '-dars')}</b>`;
+        return l.locked ? `<div class="kx-ls lock" aria-disabled="true">${th}</div>` : `<a class="kx-ls ${l.id === cur ? 'cur' : ''} ${l.watched ? 'done' : ''}" href="#dars/${esc(l.id)}" ${l.id === cur ? 'aria-current="page"' : ''}>${th}</a>`; }).join('')}</details>`).join('')
+      || '<div class="k-card k-pad muted">Bu kursda hali darslar yo\'q</div>'}</nav>`;
+  }
+
   async function pCourse(id) {
     const c = await swr('courses'), co = c.courses.find(x => x.id === id);
     if (!co) { location.hash = '#kurslar'; return; }
+    const nextL = co.lessons.find(l => !l.watched && !l.locked) || co.lessons[0];
+    const cert = co.cert || {}, need = cert.need || co.lessons.length, doneN = co.watched;
+    const certBox = !co.lessons.length ? '' : cert.num ? `<div class="k-card kx-cert"><i>${ms('workspace_premium', 1)}</i><div><b>Sertifikat olindi</b><small>№ ${esc(cert.num)}</small></div><a class="k-btn bl sm" href="#profil/sertifikat">Ko'rish</a></div>`
+      : `<div class="k-card kx-cert"><i>${ms('workspace_premium', 1)}</i><div><b>${cert.ready ? 'Yakuniy imtihon ochiq!' : 'Sertifikat'}</b><small>${cert.ready ? (cert.examSize ? cert.examSize + " ta savol · o'tish bali " + cert.pass + '%' : 'Sertifikatni oling') : `${need} ta darsni tugating (${Math.min(doneN, need)}/${need})${cert.examSize ? ', keyin ' + cert.examSize + ' ta savollik imtihon' : ''}`}</small></div>${cert.ready ? `<a class="k-btn or sm" href="#imtihon/${esc(co.id)}">Imtihon</a>` : ''}</div>`;
     view.innerHTML = `<a class="k-back" href="#kurslar">${ms('arrow_back')} Barcha kurslar</a>
-      <div class="k-card k-chead"><div class="img">${safeUrl(co.image) ? `<img src="${esc(co.image)}" alt="">` : ''}</div>
-        <div style="display:flex;flex-direction:column;gap:12px;padding:6px"><h1 class="k-h1">${esc(co.title)}</h1>${co.desc ? `<p class="k-sub" style="margin:0">${esc(co.desc)}</p>` : ''}
-          <div class="k-teacher" style="margin:0"><i>${ms('person', 1)}</i><span>Ustoz: ${esc(co.teacher || 'Xusniddin Sharofiddinov')}</span></div>
-          <div><div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:8px"><b>${co.watched}/${co.lessons.length} dars tugatildi</b><span class="muted">${co.percent}%</span></div><div class="k-progress"><i style="width:${co.percent}%"></i></div></div></div></div>
+      ${courseHead(co, c.active && nextL && !nextL.locked ? `<a class="k-btn bl sm" href="#dars/${esc(nextL.id)}">${co.watched ? 'Davom ettirish' : 'Boshlash'}</a>` : '')}
       ${c.active ? '' : `<div class="k-lockbar">${ms('lock', 1)}<p>Darslarni ko'rish uchun Premium obuna kerak.</p><a class="k-btn or sm" href="#premium">Tarif tanlash</a></div>`}
-      <div class="k-lessons">${co.lessons.map((l, i) => {
-        const cls = l.watched ? 'done' : l.locked ? 'locked' : '';
-        const right = l.watched ? `<span class="k-badge gn">${ms('check')} Tugatildi${l.hasQuiz ? ': ' + l.best + '/' + l.quizSize : ''}</span>` : l.locked ? ms('lock', 1) : '<span class="k-badge or">Boshlash</span>';
-        const inner = `<span class="n">${l.watched ? ms('check') : i + 1}</span><span class="t"><b>${esc(l.title)}</b><span>${l.duration ? esc(l.duration) + ' · ' : ''}${l.hasQuiz ? l.quizSize + ' ta savol' : "Test yo'q"}</span></span>${right}`;
-        return l.locked ? `<div class="k-lesson ${cls}" aria-disabled="true">${inner}</div>` : `<a class="k-lesson ${cls}" href="#dars/${esc(l.id)}">${inner}</a>`;
-      }).join('') || `<div class="k-card k-empty"><b>Bu kursda hali darslar yo'q</b></div>`}</div>`;
+      <div class="kx-grid">${lessonSide(co, '')}<div class="kx-main">${certBox}
+        ${co.desc ? `<div class="k-card k-pad"><div class="kx-cap">Kurs haqida</div><p style="margin:0;white-space:pre-line;line-height:1.6">${esc(co.desc)}</p></div>` : ''}
+        <div id="rvBox"></div></div></div>`;
+    reviewsCard($('#rvBox'), 'course:' + co.id);
   }
 
-  async function pLesson(id) {
+  // ---------- IZOHLAR ----------
+  async function reviewsCard(box, target) {
+    box.innerHTML = '<div class="skeleton" style="height:220px;border-radius:22px"></div>';
+    let r; try { r = await call('reviews', { target }); } catch (e) { box.innerHTML = ''; return; }
+    box.innerHTML = `<section class="k-card kx-rv" aria-label="Izohlar"><h2>Izohlar</h2>
+      <div class="kx-avg"><b>${r.count ? r.avg.toFixed(1) : '0.0'}</b><div>${stars(r.avg)}<small>${r.count} sharh</small></div></div>
+      <div class="kx-rlist">${r.reviews.map(x => `<article class="kx-ri"><div class="top"><b>${esc(x.name)}</b><time>${date(x.at)}</time></div>${stars(x.stars, 'sm')}${x.text ? `<p>${esc(x.text)}</p>` : ''}</article>`).join('') || '<p class="muted" style="margin:6px 0 0">Hali izoh yo\'q. Birinchi bo\'lib fikr bildiring!</p>'}</div>
+      <button class="k-btn bl full" type="button" id="rvAdd">${r.mine ? 'Izohimni tahrirlash' : 'Izoh qoldirish'}</button></section>`;
+    box.querySelector('#rvAdd').onclick = () => reviewModal(target, r.mine, () => reviewsCard(box, target));
+  }
+  function reviewModal(target, mine, done) {
+    let st = mine ? mine.stars : 0;
+    const m = modal(`<form class="kx-rvm" id="rvf"><h2>Sharh qoldirish</h2>
+      <div class="who">${av(ME, 'k-av')}<div><b>${esc(ME.name)}</b><small>Siz qoldirgan izoh barcha foydalanuvchilarga izohlar bo'limida ko'rinadi</small></div></div>
+      <div class="kx-pick" role="radiogroup" aria-label="Baho">${[1, 2, 3, 4, 5].map(i => `<button type="button" role="radio" data-s="${i}" aria-label="${i} yulduz">★</button>`).join('')}</div>
+      <textarea name="text" maxlength="600" rows="4" placeholder="Izoh qoldiring (majburiy emas)...">${esc(mine ? mine.text : '')}</textarea>
+      <p class="err" hidden></p>
+      <div class="acts"><button type="button" class="o" data-close>Bekor qilish</button><button type="submit" class="w">Sharh qoldirish</button></div></form>`);
+    m.el.classList.add('kx-rvwrap');
+    const f = m.el.querySelector('#rvf'), paint = () => f.querySelectorAll('[data-s]').forEach(b => { b.classList.toggle('on', Number(b.dataset.s) <= st); b.setAttribute('aria-checked', Number(b.dataset.s) === st); });
+    f.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { st = Number(b.dataset.s); paint(); });
+    paint();
+    f.onsubmit = e => { e.preventDefault(); const er = f.querySelector('.err');
+      if (!st) { er.textContent = 'Yulduzcha bilan baholang.'; er.hidden = false; return; }
+      busy(f.querySelector('[type=submit]'), async () => { await call('review.add', { target, stars: st, text: f.text.value }); m.close(); toast('Rahmat! Izohingiz qabul qilindi 💙', 'success'); done && done(); })
+        .catch(x => { er.textContent = x.message; er.hidden = false; }); };
+  }
+
+  // ---------- DARS ----------
+  const ENDED = {};   // shu sessiyada oxirigacha ko'rilgan darslar
+  async function pLesson(id, mode) {
     let r;
     try { r = await call('lesson', { id }); } catch (e) {
       if (e.code === 'nosub') { location.hash = '#premium'; toast(e.message); return; }
       if (e.code === 'locked') { toast(e.message, 'error'); history.back(); return; }
       throw e;
     }
-    const L = r.lesson;
-    view.innerHTML = `<a class="k-back" href="#kurs/${esc(r.course.id)}">${ms('arrow_back')} ${esc(r.course.title)}</a>
-      <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:18px"><div><h1 class="k-h1">${esc(L.title)}</h1>${L.duration ? `<p class="k-sub">${esc(L.duration)}</p>` : ''}</div>${L.watched ? '<span class="k-badge gn">✓ Tugatilgan</span>' : ''}</div>
-      <div class="k-video" id="vid">${L.youtube ? '' : `<div style="display:flex;flex-direction:column;align-items:center;gap:8px">${ms('smart_display', 1)}Video tez orada qo'shiladi</div>`}</div>
-      ${L.desc ? `<div class="k-card k-pad" style="margin-top:16px;white-space:pre-line">${esc(L.desc)}</div>` : ''}
-      <div id="quizBox" style="margin-top:20px"></div>
-      <div style="display:flex;justify-content:space-between;gap:12px;margin-top:24px">
-        ${r.prev ? `<a class="k-btn gr sm" href="#dars/${esc(r.prev)}">${ms('arrow_back')} Oldingi dars</a>` : '<span></span>'}
-        ${r.next ? `<a class="k-btn bl sm" href="#dars/${esc(r.next)}" id="nextBtn" ${L.watched ? '' : 'hidden'}>Keyingi dars ${ms('arrow_forward')}</a>` : ''}</div>`;
-    if (L.youtube) VPlayer.mount($('#vid'), L.youtube, { name: ME && ME.name, phone: ME && ME.phone, title: L.title });
-    const box = $('#quizBox');
-    const showNext = () => { const n = $('#nextBtn'); if (n) n.hidden = false; };
-    if (!L.quiz.length) {
-      if (!L.watched) {
-        box.innerHTML = `<button class="k-btn or" id="doneBtn">${ms('check')} Darsni tugatdim</button>`;
-        $('#doneBtn').onclick = e => busy(e.currentTarget, async () => { await call('watched', { id }); drop('courses'); toast('Ajoyib! Dars tugatildi.', 'success'); box.innerHTML = '<span class="k-badge gn">✓ Tugatilgan</span>'; showNext(); }).catch(err => toast(err.message, 'error'));
+    const L = r.lesson, cs = await swr('courses'), co = cs.courses.find(x => x.id === r.course.id) || { id: r.course.id, title: r.course.title, lessons: [], percent: 0 };
+    const hasQ = L.quiz.length > 0, canTest = () => hasQ && (L.watched || L.attempts > 0 || ENDED[id] || !L.youtube);
+    view.innerHTML = `<a class="k-back" href="#kurs/${esc(co.id)}">${ms('arrow_back')} ${esc(co.title)}</a>
+      ${courseHead(co, hasQ ? `<button class="k-btn bl sm" type="button" id="toTest" ${canTest() ? '' : 'aria-disabled="true"'}>Testga o'tish</button>` : '')}
+      <div class="kx-grid">${lessonSide(co, id)}<div class="kx-main" id="lmain"></div></div>`;
+    const main = $('#lmain');
+    const nextBtn = () => r.next ? `<a class="k-btn bl sm" href="#dars/${esc(r.next)}">Keyingi dars ${ms('arrow_forward')}</a>` : `<a class="k-btn bl sm" href="#kurs/${esc(co.id)}">Kursga qaytish</a>`;
+    const markDone = async () => { if (L.watched || hasQ) return; try { await call('watched', { id }); L.watched = true; drop('courses'); } catch (e) { if (e.code !== 'early') toast(e.message, 'error'); } };
+    const goTest = () => { if (!canTest()) { toast("Avval videoni oxirigacha ko'ring", 'error'); return; } testIntro(main, r, L, () => drawLesson()); };
+    const tb = $('#toTest'); if (tb) tb.onclick = goTest;
+    function onEnd() {
+      ENDED[id] = true; if (tb) tb.removeAttribute('aria-disabled');
+      if (hasQ && !L.attempts) {
+        const m = modal(`<div class="kx-end"><h2>Video dars yakunlandi</h2><p>Dars videosi yakunlandi. Endi testga o'tib, o'rganganlaringizni tekshiring!</p><div class="acts"><button class="k-btn ln sm" data-close>Keyinroq</button><button class="k-btn bl sm" id="goT">Testga o'tish</button></div></div>`);
+        m.el.querySelector('#goT').onclick = () => { m.close(); goTest(); };
+      } else {
+        markDone().then(() => { const m = modal(`<div class="kx-end"><img src="assets/img/cat-happy.webp" alt="" style="width:120px"><h2>Dars yakunlandi!</h2><p>Barakalla! Keyingi darsga o'tishingiz mumkin.</p><div class="acts"><button class="k-btn ln sm" data-close>Yopish</button>${nextBtn().replace('<a ', '<a data-close ')}</div></div>`); m.el.querySelectorAll('a[data-close]').forEach(a => a.addEventListener('click', () => m.close())); });
       }
-      return;
     }
-    const rate = Number(set().coin_per_correct || 2);
-    box.innerHTML = `<div class="k-card k-pad" style="display:flex;flex-direction:column;gap:16px">
-      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h2 style="margin:0;font-size:22px;display:flex;gap:8px;align-items:center">${ms('quiz', 1)} Test: ${L.quiz.length} ta savol</h2>${L.attempts ? `<span class="k-badge">Eng yaxshi natija: ${L.best}/${L.quiz.length}</span>` : `<span class="k-badge or">Har bir to'g'ri javob: ${rate} coin</span>`}</div>
-      <p class="k-sub" style="margin:0">${L.attempts ? 'Coinlar faqat birinchi urinishda beriladi. Qayta ishlab natijangizni yaxshilashingiz mumkin.' : "Diqqat bilan javob bering: coinlar faqat birinchi urinishdagi to'g'ri javoblar uchun beriladi."}</p>
-      <form id="quiz" style="display:flex;flex-direction:column;gap:12px">${L.quiz.map((q, i) => `<fieldset class="k-q"><legend class="sr">Savol ${i + 1}</legend><h4>${i + 1}. ${esc(q.q)}</h4>${q.o.map((o, j) => `<label class="k-opt"><input type="radio" name="q${i}" value="${j}" required>${esc(o)}</label>`).join('')}</fieldset>`).join('')}
-        <p class="err" hidden></p>
-        <button class="k-btn bl" type="submit">Javoblarni yuborish</button></form></div>`;
-    $('#quiz').addEventListener('submit', e => {
-      e.preventDefault();
-      const f = e.currentTarget, answers = L.quiz.map((_, i) => { const c = f.querySelector(`input[name=q${i}]:checked`); return c ? Number(c.value) : null; });
-      if (answers.some(a => a === null)) { const er = f.querySelector('.err'); er.textContent = 'Barcha savollarga javob bering.'; er.hidden = false; return; }
-      busy(f.querySelector('[type=submit]'), async () => {
-        const res = await call('quiz', { id, answers }); drop('courses', 'coins', 'leaders', 'me');
-        setCoins(res.coins);
-        f.querySelectorAll('fieldset').forEach((fs, i) => fs.classList.add(res.result[i] ? 'good' : 'bad'));
-        const perfect = res.correct === res.total;
-        modal(`<div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px"><img src="assets/img/${perfect || res.correct / res.total >= .6 ? 'cat-happy' : 'cat-sad'}.png" alt="" style="width:150px">
-          <h2>${res.correct}/${res.total} to'g'ri</h2>
-          ${res.earned ? `<p style="font-size:22px;margin:0"><span class="k-coin">+${sum(res.earned)} coin</span></p>` : `<p class="muted">${res.first ? "Bu safar coin yo'q — keyingi darsda omad!" : 'Qayta urinishda coin berilmaydi.'}</p>`}
-          <p class="muted">${perfect ? "Barakalla! Hammasi to'g'ri!" : "Qizil belgilangan savollarni qayta ko'rib chiqing."}</p>
-          <div style="display:flex;gap:10px;margin-top:8px"><button class="k-btn gr sm" data-close>Yopish</button>${r.next ? `<a class="k-btn bl sm" href="#dars/${esc(r.next)}" data-close>Keyingi dars</a>` : `<a class="k-btn bl sm" href="#kurs/${esc(r.course.id)}" data-close>Kursga qaytish</a>`}</div></div>`);
-        showNext();
-        const b = f.querySelector('[type=submit]'); setTimeout(() => { b.textContent = 'Qayta ishlash'; }, 0);
-        f.addEventListener('change', () => f.querySelectorAll('fieldset').forEach(fs => fs.classList.remove('good', 'bad')), { once: true });
-      }).catch(err => toast(err.message, 'error'));
-    });
+    let TAB = 'info';
+    function drawLesson() {
+      main.innerHTML = `<div class="k-video kx-vid" id="vid">${L.youtube ? '' : `<div style="display:flex;flex-direction:column;align-items:center;gap:8px">${ms('smart_display', 1)}Video tez orada qo'shiladi</div>`}</div>
+        <div class="kx-tabs" role="tablist"><button role="tab" data-tab="info" aria-selected="${TAB === 'info'}">Ma'lumot</button><button role="tab" data-tab="chat" aria-selected="${TAB === 'chat'}">Chat</button></div>
+        <div id="tabBox"></div>
+        <div class="kx-nav">${r.prev ? `<a class="k-btn gr sm" href="#dars/${esc(r.prev)}">${ms('arrow_back')} Oldingi dars</a>` : '<span></span>'}${L.watched && r.next ? nextBtn() : ''}</div>`;
+      if (L.youtube) VPlayer.mount($('#vid'), L.youtube, { name: ME && ME.name, phone: ME && ME.phone, title: L.title, key: 'L' + L.id, free: L.watched, onEnd });
+      const tabs = main.querySelectorAll('[data-tab]');
+      const show = () => { tabs.forEach(b => b.setAttribute('aria-selected', b.dataset.tab === TAB)); const b = $('#tabBox'); stopChat(); TAB === 'chat' ? chatBox(b, co) : infoBox(b); };
+      tabs.forEach(b => b.onclick = () => { TAB = b.dataset.tab; show(); });
+      show();
+    }
+    function infoBox(b) {
+      b.innerHTML = `<div class="k-card k-pad kx-info"><div class="kx-cap">Dars haqida</div><h3>${esc(L.title)}</h3>${L.desc ? `<p>${esc(L.desc)}</p>` : '<p class="muted">Bu dars uchun tavsif yozilmagan.</p>'}
+        <div class="kx-meta">${L.duration ? `<span>${ms('schedule')} ${esc(L.duration)}</span>` : ''}<span>${ms('quiz')} ${hasQ ? L.quiz.length + ' ta savol' : "Test yo'q"}</span>${L.watched ? `<span class="k-badge gn">✓ Tugatilgan${hasQ ? ': ' + L.best + '/' + L.quiz.length : ''}</span>` : ''}</div></div>`;
+    }
+    if (mode === 'test' && canTest()) goTest(); else drawLesson();
+  }
+
+  // ---------- TEST: kirish oynasi va savollar birma-bir ----------
+  function testIntro(main, r, L, back) {
+    stopChat();
+    const rate = Number(set().coin_per_correct || 2), n = L.quiz.length;
+    const rowsI = [['fact_check', 'Savollar qiyinligi', "O'rtacha"], ['favorite', 'Urinishlar soni', 'Cheksiz'], ['leaderboard', 'Eng yuqori ball', `${n} ball`], ['school', 'Testlar soni', `${n} ta`],
+      ['paid', "To'g'ri javob uchun", L.attempts ? "Coin faqat 1-urinishda" : `${rate} ta Vector Coin`], ['emoji_events', 'Sizning eng yaxshi natijangiz', L.attempts ? `${L.best}/${n}` : '—']];
+    main.innerHTML = `<p class="kx-lead">Agar tayyor bo'lsangiz «Boshlash» tugmasini bosing</p>
+      <div class="kx-tinfo">${rowsI.map(([i, t, v]) => `<div class="kx-trow"><i>${ms(i, 1)}</i><b>${t}</b><span>${v}</span></div>`).join('')}</div>
+      <div class="kx-nav"><button class="k-btn gr sm" type="button" id="tBack">${ms('arrow_back')} Videoga qaytish</button><button class="k-btn bl sm" type="button" id="tGo">Boshlash</button></div>`;
+    $('#tBack').onclick = back;
+    $('#tGo').onclick = () => runQuiz(main, { title: L.title, list: L.quiz, check: (i, a) => call('quiz.check', { id: L.id, i, a }), submit: answers => call('quiz', { id: L.id, answers }) }, res => quizResult(res, r, L, back));
+  }
+  /** Savollarni birma-bir ko'rsatadi. o.check bo'lsa — har savoldan keyin to'g'ri/noto'g'ri oynasi (mushukcha bilan). */
+  function runQuiz(main, o, onDone) {
+    const ans = [], n = o.list.length; let i = 0;
+    const draw = () => {
+      const q = o.list[i];
+      main.innerHTML = `<div class="kx-q"><small>${i + 1}-savol <span class="muted">/ ${n}</span></small><div class="k-progress" style="margin:8px 0 14px"><i style="width:${Math.round(i / n * 100)}%"></i></div>
+        <h3>${esc(q.q)}</h3><div class="kx-opts" role="radiogroup">${q.o.map((t, j) => `<button type="button" class="kx-opt" role="radio" aria-checked="false" data-j="${j}"><i></i>${esc(t)}</button>`).join('')}</div>
+        <div class="kx-nav"><span></span><button class="k-btn bl sm" type="button" id="qOk" disabled>${o.check ? 'Tekshirish' : i + 1 < n ? 'Keyingi savol' : 'Yakunlash'}</button></div></div>`;
+      let pick = null;
+      main.querySelectorAll('.kx-opt').forEach(b => b.onclick = () => { pick = Number(b.dataset.j); main.querySelectorAll('.kx-opt').forEach(x => x.setAttribute('aria-checked', x === b)); $('#qOk').disabled = false; });
+      $('#qOk').onclick = e => {
+        if (pick === null) return;
+        const next = () => { ans[i] = pick; i++; if (i < n) draw(); else finish(); };
+        if (!o.check) return next();
+        busy(e.currentTarget, async () => {
+          const c = await o.check(i, pick); pick = c.chosen;
+          main.querySelectorAll('.kx-opt').forEach(x => { const j = Number(x.dataset.j); x.disabled = true; if (j === c.answer) x.classList.add('good'); else if (j === c.chosen) x.classList.add('bad'); });
+          const m = modal(`<div class="kx-end"><h2>${c.correct ? "To'g'ri javob" : "Noto'g'ri javob"}</h2><img src="assets/img/${c.correct ? 'cat-happy' : 'cat-sad'}.webp" alt="" style="width:170px"><p>${c.correct ? 'Shu ruhda davom eting!' : "Xato qildingiz, lekin bu — o'rganishingizning bir qismi. Davom eting!"}</p>
+            <div class="acts"><button class="k-btn ln sm" data-close>Bekor qilish</button><button class="k-btn bl sm" id="qN">${i + 1 < n ? 'Keyingi savol' : 'Natijani ko\'rish'}</button></div></div>`);
+          m.el.querySelector('#qN').onclick = () => { m.close(); next(); };
+          $('#qOk').textContent = i + 1 < n ? 'Keyingi savol' : "Natijani ko'rish"; $('#qOk').disabled = false; $('#qOk').onclick = next;
+        }).catch(x => toast(x.message, 'error'));
+      };
+    };
+    const finish = () => {
+      main.innerHTML = '<div class="k-card k-pad" style="text-align:center"><div class="skeleton" style="height:120px;border-radius:18px"></div><p class="muted">Natija hisoblanmoqda…</p></div>';
+      o.submit(ans).then(onDone).catch(x => { toast(x.message, 'error'); i = n - 1; draw(); });
+    };
+    draw();
+  }
+  function quizResult(res, r, L, back) {
+    drop('courses', 'coins', 'leaders', 'me'); setCoins(res.coins);
+    L.attempts = (L.attempts || 0) + 1; L.watched = true; L.best = Math.max(L.best || 0, res.correct);
+    const good = res.correct / res.total >= .6;
+    const m = modal(`<div class="kx-end"><img src="assets/img/${good ? 'cat-happy' : 'cat-sad'}.webp" alt="" style="width:150px"><h2>${res.correct}/${res.total} to'g'ri</h2>
+      ${res.earned ? `<p style="font-size:22px;margin:0"><span class="k-coin">+${sum(res.earned)} coin</span></p>` : `<p>${res.first ? "Bu safar coin yo'q — keyingi darsda omad!" : 'Qayta urinishda coin berilmaydi.'}</p>`}
+      <div class="acts"><button class="k-btn ln sm" data-close>Qayta ko'rish</button>${r.next ? `<a class="k-btn bl sm" href="#dars/${esc(r.next)}" data-go>Keyingi dars</a>` : `<a class="k-btn bl sm" href="#kurs/${esc(r.course.id)}" data-go>Kursga qaytish</a>`}</div></div>`, { onClose: back });
+    m.el.querySelectorAll('[data-go]').forEach(a => a.addEventListener('click', () => { m.close(); }));
+  }
+
+  // ---------- YAKUNIY IMTIHON ----------
+  async function pExam(cid) {
+    let r; try { r = await call('exam', { courseId: cid }); } catch (e) { if (e.code === 'locked' || e.code === 'nosub') { toast(e.message, 'error'); location.hash = '#kurs/' + cid; return; } throw e; }
+    const cs = await swr('courses'), co = cs.courses.find(x => x.id === cid) || { id: cid, title: r.course.title, lessons: [], percent: 100 };
+    view.innerHTML = `<a class="k-back" href="#kurs/${esc(cid)}">${ms('arrow_back')} ${esc(co.title)}</a>${courseHead(co)}<div class="kx-grid">${lessonSide(co, '')}<div class="kx-main" id="emain"></div></div>`;
+    const main = $('#emain'), n = r.questions.length;
+    const intro = () => {
+      main.innerHTML = `<p class="kx-lead">Yakuniy imtihon — kurs bo'yicha sertifikat olish uchun</p>
+        <div class="kx-tinfo">${[['school', 'Savollar soni', `${n} ta`], ['verified', "O'tish bali", `${r.pass}%`], ['favorite', 'Urinishlar soni', 'Cheksiz'], ['workspace_premium', 'Natija', r.cert ? `Sertifikat olingan (№ ${esc(r.cert.num)})` : "O'tsangiz — sertifikat avtomatik beriladi"]]
+          .map(([i, t, v]) => `<div class="kx-trow"><i>${ms(i, 1)}</i><b>${t}</b><span>${v}</span></div>`).join('')}</div>
+        <div class="kx-nav"><span></span><button class="k-btn bl sm" type="button" id="eGo">${n ? 'Boshlash' : 'Sertifikatni olish'}</button></div>`;
+      $('#eGo').onclick = e => n ? runQuiz(main, { list: r.questions, submit: answers => call('exam.submit', { courseId: cid, answers }) }, done)
+        : busy(e.currentTarget, () => call('exam.submit', { courseId: cid, answers: [] }).then(done)).catch(x => toast(x.message, 'error'));
+    };
+    const done = res => {
+      drop('courses');
+      if (res.cert) r.cert = res.cert;
+      const m = modal(`<div class="kx-end"><img src="assets/img/${res.passed ? 'cat-happy' : 'cat-sad'}.webp" alt="" style="width:150px"><h2>${res.passed ? 'Tabriklaymiz! 🎓' : "Bu safar o'tmadi"}</h2>
+        <p>${res.total ? `Natija: <b>${res.correct}/${res.total}</b> (${res.percent}%). O'tish bali — ${res.pass}%.` : ''} ${res.passed ? 'Sertifikatingiz tayyor!' : "Darslarni takrorlab, yana urinib ko'ring."}</p>
+        <div class="acts"><button class="k-btn ln sm" data-close>Yopish</button>${res.passed ? '<a class="k-btn bl sm" href="#profil/sertifikat" data-go>Sertifikatni ko\'rish</a>' : '<button class="k-btn bl sm" data-again>Qayta topshirish</button>'}</div></div>`, { onClose: intro });
+      m.el.querySelectorAll('[data-go]').forEach(a => a.addEventListener('click', () => m.close()));
+      const ag = m.el.querySelector('[data-again]'); if (ag) ag.onclick = () => { m.close(); };
+    };
+    intro();
+  }
+
+  // ---------- KURS CHATI ----------
+  let CHAT_T = 0;
+  function stopChat() { clearInterval(CHAT_T); CHAT_T = 0; }
+  window.addEventListener('hashchange', stopChat);
+  async function chatBox(b, co) {
+    b.innerHTML = `<div class="kx-chat"><div class="hd">${av({ name: TEACHER(co), avatar: '' }, 'k-av')}<div><b>${esc(TEACHER(co))}</b><small id="chSub">Ustoz bilan chat</small></div></div>
+      <div class="msgs" id="chList" aria-live="polite"><div class="muted" style="margin:auto">Yuklanmoqda…</div></div>
+      <form class="in" id="chF"><input name="t" maxlength="1500" placeholder="Xabar yozish..." autocomplete="off" aria-label="Xabar"><button type="submit" aria-label="Yuborish">${ms('send', 1)}</button></form></div>`;
+    const list = $('#chList'), f = $('#chF'); let seen = '';
+    const who = m => m.from === 'user' ? '' : m.from === 'ai' ? 'AI yordamchi' : 'Ustoz';
+    const paint = msgs => {
+      const sig = msgs.map(m => m.id).join(); if (sig === seen) return; seen = sig;
+      list.innerHTML = msgs.length ? msgs.map(m => `<div class="bub ${m.from === 'user' ? 'me' : m.from}">${who(m) ? `<small>${who(m)}</small>` : ''}<p>${esc(m.text)}</p><time>${dateTime(m.at)}</time></div>`).join('')
+        : `<div class="kx-chat0">${ms('forum', 1)}<b>Savolingiz bormi?</b><span>Darsda tushunmagan joyingizni yozing — ustoz yoki AI yordamchi javob beradi.</span></div>`;
+      list.scrollTop = list.scrollHeight;
+    };
+    const load = () => call('chat', { courseId: co.id }).then(r => { const s = $('#chSub'); if (s) s.textContent = r.ai ? 'Ustoz va AI yordamchi' : 'Ustoz bilan chat'; paint(r.messages); }).catch(e => { if (e.code === 'auth') stopChat(); });
+    await load();
+    stopChat(); CHAT_T = setInterval(() => { if (!document.getElementById('chList')) return stopChat(); if (!document.hidden) load(); }, 7000);
+    f.onsubmit = e => {
+      e.preventDefault(); const t = f.t.value.trim(); if (!t) return;
+      f.t.value = ''; list.insertAdjacentHTML('beforeend', `<div class="bub me pending"><p>${esc(t)}</p><time>Yuborilmoqda…</time></div>`); list.scrollTop = list.scrollHeight;
+      call('chat.send', { courseId: co.id, text: t }).then(load).catch(x => { toast(x.message, 'error'); f.t.value = t; load(); });
+    };
+  }
+
+  // ---------- MAHSULOT SAHIFASI ----------
+  async function pProduct(pid) {
+    const s = await swr('shop'), p = s.products.find(x => x.id === pid);
+    if (!p) { location.hash = '#dokon'; return; }
+    setCoins(s.coins);
+    view.innerHTML = `<a class="k-back" href="#dokon">${ms('arrow_back')} Do'kon</a>
+      <div class="kx-pgrid"><div class="kx-pimg">${safeUrl(p.image) ? `<img src="${esc(p.image)}" alt="${esc(p.name)}">` : ms('redeem', 1)}</div>
+        <div class="k-card k-pad kx-pinfo"><h1>${esc(p.name)}</h1><div class="kx-cap" style="color:var(--k-ink)">Asosiy xususiyatlari</div><p>${esc(p.desc) || '—'}</p></div>
+        <div class="k-card kx-pbuy"><div class="price"><b>Coin: ${sum(p.price)}</b><small>Balansingiz: ${sum(s.coins)} coin</small></div>
+          <div class="qty"><small>Miqdor:</small><div><span class="kx-step"><button type="button" data-d="-1" aria-label="Kamaytirish">−</button><b id="qn">1</b><button type="button" data-d="1" aria-label="Ko'paytirish">+</button></span><span class="muted">Mavjud: ${p.stock} ta</span></div></div>
+          <div class="tot">Jami: <b id="qt">${sum(p.price)}</b></div>
+          <button class="k-btn bl full" type="button" id="pBuy" ${p.stock < 1 ? 'disabled' : ''}>${p.stock < 1 ? 'Tugagan' : 'Hoziroq xarid qilish'}</button></div></div>
+      <div id="rvBox" style="margin-top:24px;max-width:560px"></div>`;
+    let q = 1; const max = Math.max(1, Math.min(10, p.stock));
+    view.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { q = Math.max(1, Math.min(max, q + Number(b.dataset.d))); $('#qn').textContent = q; $('#qt').textContent = sum(p.price * q); });
+    $('#pBuy').onclick = e => {
+      if (p.price * q > s.coins) { toast(`Coin yetarli emas: yana ${sum(p.price * q - s.coins)} coin kerak. Testlarni ishlab coin to'plang!`, 'error'); return; }
+      busy(e.currentTarget, async () => { const r = await call('buy', { id: p.id, qty: q }); drop('shop', 'orders', 'coins', 'me'); setCoins(r.coins); toast('Tabriklaymiz! Buyurtma qabul qilindi 🎁', 'success'); pProduct(pid); }).catch(x => toast(x.message, 'error'));
+    };
+    reviewsCard($('#rvBox'), 'product:' + p.id);
   }
 
   // ================= PREMIUM (OBUNA) =================
@@ -671,8 +948,8 @@
       <div class="k-pgrid" id="pgrid"></div>`;
     const draw = () => {
       const q = SQ.trim().toLowerCase(), list = s.products.filter(p => (p.category || 'sovga') === TAB && (!q || (p.name + ' ' + p.desc).toLowerCase().includes(q)));
-      $('#pgrid').innerHTML = list.map(p => `<article class="k-prod"><div class="img">${safeUrl(p.image) ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy">` : ms('redeem', 1)}<span class="stock">${p.stock > 0 ? p.stock + ' dona qoldi' : 'Tugagan'}</span></div>
-          <h3>${esc(p.name)}</h3><p>${esc(p.desc)}</p><div class="row3">${coin(p.price)}<button class="k-btn bl" data-buy="${esc(p.id)}" ${p.stock < 1 ? 'disabled' : ''}>Xarid qilish</button></div></article>`).join('')
+      $('#pgrid').innerHTML = list.map(p => `<article class="k-prod"><a class="img" href="#mahsulot/${esc(p.id)}" aria-label="${esc(p.name)}">${safeUrl(p.image) ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy">` : ms('redeem', 1)}<span class="stock">${p.stock > 0 ? p.stock + ' dona qoldi' : 'Tugagan'}</span></a>
+          <h3><a href="#mahsulot/${esc(p.id)}" style="color:inherit">${esc(p.name)}</a></h3><p>${esc(p.desc)}</p><div class="row3">${coin(p.price)}<button class="k-btn bl" data-buy="${esc(p.id)}" ${p.stock < 1 ? 'disabled' : ''}>Xarid qilish</button></div></article>`).join('')
         || `<div class="k-card k-empty" style="grid-column:1/-1"><img src="assets/img/cat-empty.webp" alt=""><b>${q ? 'Hech narsa topilmadi' : 'Tez orada'}</b><span>${q ? "Boshqa so'z bilan qidirib ko'ring." : "Bu bo'limga mahsulotlar tez orada qo'shiladi."}</span></div>`;
       view.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => buy(s, s.products.find(x => x.id === b.dataset.buy)));
     };
@@ -821,10 +1098,26 @@
   }
 
   async function secCert(box) {
-    const c = await swr('courses'), done = c.courses.filter(x => x.lessons.length && x.percent >= 100);
+    box.innerHTML = '<h1 class="k-h1" style="margin-bottom:18px">Sertifikatlarim</h1><div class="skeleton" style="height:200px;border-radius:22px"></div>';
+    const [r, c] = await Promise.all([call('certs'), swr('courses')]);
+    const pending = c.courses.filter(x => x.lessons.length && !(x.cert && x.cert.num));
     box.innerHTML = `<h1 class="k-h1" style="margin-bottom:18px">Sertifikatlarim</h1>
-      <div class="k-card ${done.length ? 'k-pad' : ''}">${done.length ? done.map(x => `<div class="k-cert"><i>${ms('workspace_premium', 1)}</i><div style="flex:1;min-width:0"><b>${esc(x.title)}</b><div class="muted" style="font-size:14px">Kurs to'liq yakunlandi · ${x.lessons.length} ta dars</div></div><a class="k-btn bl sm" href="https://t.me/${esc(tgName())}" target="_blank" rel="noopener">Sertifikat olish</a></div>`).join('') + '<p class="k-sub" style="margin-top:14px">Sertifikatni olish uchun adminga yozing: kurs nomi va ism-familiyangizni yuboring.</p>'
-        : `<div class="k-empty"><img src="assets/img/cat-empty.webp" alt=""><b>Hozircha sertifikat yo'q</b><span>Kursning barcha darslarini tugatsangiz, sertifikat shu yerda paydo bo'ladi.</span></div>`}</div>`;
+      ${r.certs.length ? `<div class="kx-certs">${r.certs.map(x => `<button type="button" class="kx-cc" data-n="${esc(x.num)}"><span class="pv"><canvas aria-hidden="true"></canvas></span><b>${esc(x.course)}</b></button>`).join('')}</div>`
+        : `<div class="k-card k-empty"><img src="assets/img/cat-empty.webp" alt=""><b>Hozircha sertifikat yo'q</b><span>Kursni tugatib, yakuniy imtihondan o'tsangiz — sertifikat shu yerda avtomatik paydo bo'ladi.</span></div>`}
+      ${pending.length ? `<h2 style="font-size:18px;margin:26px 0 12px">Kurslar bo'yicha holat</h2><div class="k-card" style="padding:4px 18px">${pending.map(x => { const ct = x.cert || {}, need = ct.need || x.lessons.length;
+        return `<div class="k-row"><div><b>${esc(x.title)}</b><div class="muted" style="font-size:13px">${ct.ready ? 'Yakuniy imtihon ochiq' : `${Math.min(x.watched, need)}/${need} dars tugatildi`}</div></div>${ct.ready ? `<a class="k-btn or sm" href="#imtihon/${esc(x.id)}">Imtihon</a>` : `<a class="k-btn ln sm" href="#kurs/${esc(x.id)}">Davom ettirish</a>`}</div>`; }).join('')}</div>` : ''}`;
+    const teacher = id => { const co = c.courses.find(x => x.id === id); return co && co.teacher; };
+    box.querySelectorAll('.kx-cc').forEach(async b => {
+      const x = r.certs.find(k => k.num === b.dataset.n); x.teacher = teacher(x.courseId);
+      try { const cv = await VCert.canvas(x), t = b.querySelector('canvas'); t.width = 600; t.height = 424; t.getContext('2d').drawImage(cv, 0, 0, 600, 424); } catch (_) {}
+      b.onclick = async () => {
+        const m = modal(`<div class="kx-end" style="gap:12px"><h2>Sertifikat yuklab olish</h2><div class="kx-cbig"><div class="skeleton" style="height:100%"></div></div><b style="align-self:flex-start">${esc(x.course)}</b><small class="muted" style="align-self:flex-start">№ ${esc(x.num)} · ${date(x.issuedAt)} · ${x.total ? Math.round(x.score / x.total * 100) + '%' : ''}</small>
+          <div class="acts"><button class="k-btn ln sm" data-close>Bekor qilish</button><button class="k-btn bl sm" id="cDl">${ms('download')} Yuklab olish (PDF)</button></div></div>`);
+        m.el.classList.add('kx-wide');
+        VCert.canvas(x).then(cv => { const im = new Image(); im.src = cv.toDataURL('image/jpeg', .9); im.alt = 'Sertifikat'; const bx = m.el.querySelector('.kx-cbig'); bx.innerHTML = ''; bx.appendChild(im); }).catch(() => {});
+        m.el.querySelector('#cDl').onclick = e => busy(e.currentTarget, () => VCert.pdf(x)).catch(err => toast(err.message, 'error'));
+      };
+    });
   }
 
   async function secOrders(box) {
@@ -869,15 +1162,28 @@
   const receiptRow = `<label style="display:flex;align-items:center;gap:12px;padding:12px;border:1.5px dashed #B8C6DE;border-radius:14px;cursor:pointer"><i id="rcI" style="width:46px;height:46px;border-radius:12px;background:var(--k-blue-l);color:var(--k-blue);display:grid;place-items:center;overflow:hidden;flex:none">${ms('receipt_long', 1)}</i><span><b id="rcT" style="display:block">To'lov chekini yuklang</b><small class="muted">Kartaga o'tkazgandan keyin</small></span><input type="file" accept="image/*" id="rcF" class="sr"></label>`;
 
   function secDonate(box) {
-    const card = String(set().card_number || '').replace(/\D/g, ''); let img = '';
+    const card = String(set().card_number || '').replace(/\D/g, ''), online = !!set().tezcheck; let img = '';
+    const back = (location.hash.split('/')[2] || '');
     box.innerHTML = `<h1 class="k-h1" style="margin-bottom:18px">Qo'llab-quvvatlash</h1><form class="k-card k-pad" id="dn" novalidate>
       <p class="k-sub" style="margin:0 0 14px;line-height:1.5">"Vector" loyihasini qo'llab-quvvatlang. Bu faoliyatimizni davom ettirishga va yanada ko'proq video darslar yaratishimizga yordam beradi.</p>
       <div class="k-form"><label class="k-f">Ism va familiya<input name="name" value="${esc(ME.name)}"></label><label class="k-f">Miqdor (so'm)<input name="amount" inputmode="numeric" placeholder="Masalan, 50 000"></label></div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0">${[33000, 69000, 99000].map(v => `<button type="button" class="k-btn ln sm" data-v="${v}">${fmt(v)}</button>`).join('')}</div>
-      ${card ? `${cardBox(card)}<div style="margin-top:14px">${receiptRow}</div><div style="display:flex;justify-content:flex-end;margin-top:18px"><button class="k-btn bl" type="submit">O'tkazdim</button></div>` : `<p class="k-sub">Donat qabul qilish hali sozlanmagan. Adminga yozing: <a href="https://t.me/${esc(tgName())}" target="_blank" rel="noopener">@${esc(tgName())}</a></p>`}</form>`;
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0">${[10000, 33000, 69000, 99000].map(v => `<button type="button" class="k-btn ln sm" data-v="${v}">${fmt(v)}</button>`).join('')}</div>
+      ${online ? `<label class="k-f">Izoh (ixtiyoriy)<input name="note" maxlength="300" placeholder="Masalan: darslar uchun rahmat!"></label>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:18px"><span class="muted" style="font-size:14px">Click · Payme · Uzum · Uzcard/Humo</span><button class="k-btn bl" type="submit">${ms('volunteer_activism', 1)} Donat qilish</button></div>`
+      : card ? `${cardBox(card)}<div style="margin-top:14px">${receiptRow}</div><div style="display:flex;justify-content:flex-end;margin-top:18px"><button class="k-btn bl" type="submit">O'tkazdim</button></div>` : `<p class="k-sub">Donat qabul qilish hali sozlanmagan. Adminga yozing: <a href="https://t.me/${esc(tgName())}" target="_blank" rel="noopener">@${esc(tgName())}</a></p>`}</form>`;
     const f = $('#dn');
     f.amount.oninput = () => { const d = f.amount.value.replace(/\D/g, '').slice(0, 9); f.amount.value = d ? Number(d).toLocaleString('en-US').replace(/,/g, ' ') : ''; };
     box.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { f.amount.value = Number(b.dataset.v).toLocaleString('en-US').replace(/,/g, ' '); });
+    // TezCheck sahifasidan qaytganda — natijani tekshiramiz
+    if (back) call('donate.check', { id: back }).then(r => { history.replaceState(null, '', '#profil/donat');
+      r.status === 'tasdiq' ? modal(`<div class="kx-end"><img src="assets/img/cat-happy.webp" alt="" style="width:140px"><h2>Rahmat! 💙</h2><p>${fmt(r.amount)} donatingiz qabul qilindi. Bu bizga yangi darslar tayyorlashga yordam beradi!</p><div class="acts"><button class="k-btn bl sm" data-close>Yaxshi</button></div></div>`)
+        : toast(r.status === 'bekor' ? "To'lov bekor qilindi" : "To'lov hali tushmadi — tushishi bilan qabul qilinadi", r.status === 'bekor' ? 'error' : ''); }).catch(() => {});
+    if (online) {
+      f.onsubmit = e => { e.preventDefault(); const amount = Number(f.amount.value.replace(/\D/g, ''));
+        if (amount < 1000) return toast("Miqdorni kiriting (kamida 1 000 so'm)", 'error');
+        busy(f.querySelector('[type=submit]'), async () => { const r = await call('donate', { name: f.name.value, amount, note: f.note.value }); if (r.url) location.href = r.url; }).catch(x => toast(x.message, 'error')); };
+      return;
+    }
     if (!card) return;
     $('#cpCard').onclick = () => copyTxt(card);
     receiptPicker(box, d => { img = d; });

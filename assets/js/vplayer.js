@@ -1,8 +1,9 @@
 /* Vector video pleyeri — YouTube videoni saytning o'z qobig'ida ko'rsatadi.
  *  - YouTube tugmalari (kanal nomi, «YouTube'da ko'rish», havola nusxalash) ko'rinmaydi va bosilmaydi
- *  - o'z boshqaruvi: ijro/pauza, vaqt chizig'i, tezlik, ovoz, to'liq ekran
+ *  - o'z boshqaruvi: ijro/pauza, vaqt chizig'i, ovoz, to'liq ekran (tezlashtirish yo'q)
+ *  - hali ko'rilmagan joyga oldinga o'tkazib bo'lmaydi: faqat ko'rilgan qismgacha (o.key bo'yicha eslab qolinadi; o.free — erkin)
  *  - ekran bo'ylab o'quvchining ismi va telefoni sekin aylanib yuradi (videoga xalaqit bermaydi)
- * Foydalanish: VPlayer.mount(el, youtubeId, { name, phone, title, onEnd })
+ * Foydalanish: VPlayer.mount(el, youtubeId, { name, phone, title, key, free, onEnd })
  */
 (function () {
   'use strict';
@@ -38,13 +39,13 @@
     '.vp-bar svg{width:22px;height:22px;fill:#fff}' +
     '.vp-t{flex:none;font-size:12px;font-variant-numeric:tabular-nums;opacity:.9;min-width:78px;text-align:center}' +
     '.vp-rg{flex:1;min-width:40px;height:20px;-webkit-appearance:none;appearance:none;background:transparent;cursor:pointer;margin:0}' +
-    '.vp-rg::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(90deg,#1E63F0 var(--p,0%),rgba(255,255,255,.3) var(--p,0%))}' +
-    '.vp-rg::-moz-range-track{height:4px;border-radius:4px;background:linear-gradient(90deg,#1E63F0 var(--p,0%),rgba(255,255,255,.3) var(--p,0%))}' +
+    '.vp-rg::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(90deg,#1E63F0 var(--p,0%),rgba(255,255,255,.55) var(--p,0%),rgba(255,255,255,.55) var(--m,0%),rgba(255,255,255,.2) var(--m,0%))}' +
+    '.vp-rg::-moz-range-track{height:4px;border-radius:4px;background:linear-gradient(90deg,#1E63F0 var(--p,0%),rgba(255,255,255,.55) var(--p,0%),rgba(255,255,255,.55) var(--m,0%),rgba(255,255,255,.2) var(--m,0%))}' +
     '.vp-rg::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#fff;margin-top:-5px;border:0}' +
     '.vp-rg::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:0}' +
     '.vp-sk{position:absolute;top:50%;z-index:4;transform:translateY(-50%);padding:10px 16px;border-radius:30px;background:rgba(0,0,0,.5);color:#fff;font-weight:700;font-size:14px;pointer-events:none;opacity:0;transition:opacity .2s}' +
     '.vp-sk.on{opacity:1}' +
-    '@media (max-width:520px){.vp-bar{gap:2px;padding:18px 4px 4px}.vp-bar button{width:32px;height:32px}.vp-t{min-width:0;font-size:11px}.vp-sp{display:none!important}.vp-big{width:56px;height:56px}}';
+    '@media (max-width:520px){.vp-bar{gap:2px;padding:18px 4px 4px}.vp-bar button{width:32px;height:32px}.vp-t{min-width:0;font-size:11px}.vp-big{width:56px;height:56px}}';
 
   var I = {
     play: '<svg viewBox="0 0 24 24"><path d="M8 5.1v13.8c0 .8.9 1.3 1.6.8l10.4-6.9c.6-.4.6-1.2 0-1.6L9.6 4.3C8.9 3.8 8 4.3 8 5.1z"/></svg>',
@@ -93,13 +94,16 @@
       '<button type="button" class="vp-ov st" aria-label="Videoni boshlash"><img alt="" src="https://i.ytimg.com/vi/' + encodeURIComponent(id) + '/maxresdefault.jpg"><span class="vp-big">' + I.play + '</span></button>' +
       '<div class="vp-bar" hidden><button type="button" class="vp-pp" aria-label="Ijro/pauza">' + I.play + '</button>' +
       '<span class="vp-t">0:00 / 0:00</span><input class="vp-rg" type="range" min="0" max="1000" value="0" step="1" aria-label="Vaqt">' +
-      '<button type="button" class="vp-sp" aria-label="Tezlik">1x</button><button type="button" class="vp-mu" aria-label="Ovoz">' + I.vol + '</button>' +
+      '<button type="button" class="vp-mu" aria-label="Ovoz">' + I.vol + '</button>' +
       '<button type="button" class="vp-fs" aria-label="To\'liq ekran">' + I.fs + '</button></div></div></div>';
     var root = host.firstChild, q = function (s) { return root.querySelector(s); };
-    var sh = q('.vp-sh'), bar = q('.vp-bar'), pp = q('.vp-pp'), rg = q('.vp-rg'), tt = q('.vp-t'), sp = q('.vp-sp'), mu = q('.vp-mu'), fsb = q('.vp-fs'), wm = q('.vp-wm'), sk = q('.vp-sk');
+    var sh = q('.vp-sh'), bar = q('.vp-bar'), pp = q('.vp-pp'), rg = q('.vp-rg'), tt = q('.vp-t'), mu = q('.vp-mu'), fsb = q('.vp-fs'), wm = q('.vp-wm'), sk = q('.vp-sk');
     var ov = q('.vp-ov'), img = ov.querySelector('img');
     img.onerror = function () { img.onerror = null; img.src = 'https://i.ytimg.com/vi/' + encodeURIComponent(id) + '/hqdefault.jpg'; };
-    var P = null, ready = false, dead = false, timers = [], idleT = 0, drag = false, speeds = [1, 1.25, 1.5, 2, 0.75], si = 0;
+    var P = null, ready = false, dead = false, timers = [], idleT = 0, drag = false, free = !!o.free, MK = 'vp_max_' + (o.key || id), maxT = 0;
+    try { maxT = Number(localStorage.getItem(MK)) || 0; } catch (_) {}
+    function keepMax(t) { if (t > maxT) { maxT = t; try { localStorage.setItem(MK, String(Math.floor(maxT))); } catch (_) {} } }
+    function allowed(t) { return free ? t : Math.min(t, maxT + 1); }
 
     function every(fn, ms) { var t = setInterval(fn, ms); timers.push(t); return t; }
     function overlay(kind) {
@@ -112,8 +116,8 @@
     function play() { if (!P) return start(); if (state() === 0) P.seekTo(0, true); P.playVideo(); }
     function toggle() { if (!P) return start(); playing() ? P.pauseVideo() : play(); }
     function seek(d) {
-      if (!ready) return; var t = Math.max(0, Math.min(P.getDuration() - 0.5, P.getCurrentTime() + d)); P.seekTo(t, true);
-      sk.textContent = (d > 0 ? '+' : '−') + Math.abs(d) + ' s'; sk.style.left = d > 0 ? '' : '8%'; sk.style.right = d > 0 ? '8%' : '';
+      if (!ready) return; var want = Math.max(0, Math.min(P.getDuration() - 0.5, P.getCurrentTime() + d)), t = allowed(want); P.seekTo(t, true);
+      sk.textContent = want > t + 0.5 ? "Oldinga o'tkazib bo'lmaydi" : (d > 0 ? '+' : '−') + Math.abs(d) + ' s'; sk.style.left = d > 0 ? '' : '8%'; sk.style.right = d > 0 ? '8%' : '';
       sk.classList.add('on'); clearTimeout(sk._t); sk._t = setTimeout(function () { sk.classList.remove('on'); }, 600);
     }
     function wake() { root.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(function () { if (playing() && !drag) root.classList.add('idle'); }, 2600); }
@@ -151,7 +155,7 @@
               pp.innerHTML = s === 1 ? I.pause : I.play;
               if (s === 1) { overlay(null); wake(); }
               else if (s === 2) { overlay('ps'); root.classList.remove('idle'); }
-              else if (s === 0) { overlay('en'); root.classList.remove('idle'); if (o.onEnd) try { o.onEnd(); } catch (_) {} }
+              else if (s === 0) { keepMax(P.getDuration() || maxT); free = true; overlay('en'); root.classList.remove('idle'); if (o.onEnd) try { o.onEnd(); } catch (_) {} }
             }
           }
         });
@@ -161,14 +165,24 @@
     function tick() {
       if (!ready || drag) return;
       var d = P.getDuration() || 0, c = P.getCurrentTime() || 0;
+      // boshqa yo'l bilan oldinga sakratilgan bo'lsa — ko'rilgan joyga qaytariladi; aks holda ko'rilgan chegara surilib boradi
+      if (!free && c > maxT + 3) { P.seekTo(maxT, true); c = maxT; }
+      else if (playing()) keepMax(c);
+      if (P.getPlaybackRate && P.getPlaybackRate() !== 1) P.setPlaybackRate(1);
       rg.value = d ? Math.round(c / d * 1000) : 0; rg.style.setProperty('--p', (rg.value / 10) + '%');
+      rg.style.setProperty('--m', (free ? 100 : d ? Math.min(100, maxT / d * 100) : 0) + '%');
       tt.textContent = tm(c) + ' / ' + tm(d);
     }
     rg.addEventListener('input', function () {
       drag = true; rg.style.setProperty('--p', (rg.value / 10) + '%');
       if (ready) tt.textContent = tm(rg.value / 1000 * P.getDuration()) + ' / ' + tm(P.getDuration());
     });
-    rg.addEventListener('change', function () { drag = false; if (ready) P.seekTo(rg.value / 1000 * P.getDuration(), true); wake(); });
+    rg.addEventListener('change', function () {
+      drag = false; if (!ready) return;
+      var want = rg.value / 1000 * P.getDuration(), t = allowed(want); P.seekTo(t, true);
+      if (want > t + 1) { sk.textContent = "Oldinga o'tkazib bo'lmaydi — darsni oxirigacha ko'ring"; sk.style.left = '50%'; sk.style.right = ''; sk.style.transform = 'translate(-50%,-50%)'; sk.classList.add('on'); clearTimeout(sk._t); sk._t = setTimeout(function () { sk.classList.remove('on'); sk.style.transform = ''; }, 1600); }
+      wake();
+    });
 
     // bir bosish — ijro/pauza, ikki marta bosish (chap/o'ng yarmi) — 10 soniya orqaga/oldinga
     var clickT = 0;
@@ -183,7 +197,6 @@
     });
     ov.addEventListener('click', function () { play(); });
     pp.addEventListener('click', toggle);
-    sp.addEventListener('click', function () { si = (si + 1) % speeds.length; sp.textContent = speeds[si] + 'x'; if (ready) P.setPlaybackRate(speeds[si]); });
     mu.addEventListener('click', function () { if (!ready) return; if (P.isMuted()) { P.unMute(); mu.innerHTML = I.vol; } else { P.mute(); mu.innerHTML = I.mute; } });
 
     function isFs() { return document.fullscreenElement === root || document.webkitFullscreenElement === root || root.classList.contains('full'); }
