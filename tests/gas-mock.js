@@ -83,6 +83,15 @@ function createGas(opts = {}) {
   };
   const fakeTg = (url, o) => {
     if (/api\.tezcheck\.uz/.test(String(url))) return fakeTc(url, o);
+    // AI taqlidi: kalitda "good" bo'lsa ishlaydi; savolda "obuna" bo'lsa — [ADMIN]
+    if (/generativelanguage\.googleapis\.com|api\.anthropic\.com/.test(String(url))) {
+      const key = (o.headers || {})['x-goog-api-key'] || (o.headers || {})['x-api-key'] || '', body = JSON.parse(o.payload || '{}');
+      if (!/good/.test(key)) return { getResponseCode: () => 401, getContentText: () => '{"error":{"message":"API key not valid"}}' };
+      const last = JSON.stringify(body.contents || body.messages || []).slice(-200);
+      const txt = /obuna/.test(last) ? '[ADMIN]' : 'Monitor — tasvirni ko\'rsatadigan qurilma.';
+      const out = /anthropic/.test(url) ? { content: [{ type: 'text', text: txt }] } : { candidates: [{ content: { parts: [{ text: txt }] } }] };
+      return { getResponseCode: () => 200, getContentText: () => JSON.stringify(out) };
+    }
     const m = String(url).match(/api\.telegram\.org\/bot([^/]+)\/(\w+)/);
     const body = o && o.payload ? JSON.parse(o.payload) : {};
     let res = { ok: true, result: true };

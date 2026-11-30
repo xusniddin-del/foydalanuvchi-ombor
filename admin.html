@@ -457,17 +457,18 @@
   }
 
   // ================= RASM TANLASH =================
-  function imageField(name, value) {
-    return `<div class="field"><span>Rasm</span><div class="row" style="gap:10px"><img class="thumb" data-prev src="${esc(safeUrl(value) || '')}" alt="" ${safeUrl(value) ? '' : 'style="visibility:hidden"'}>
+  function imageField(name, value, label, btn) {
+    return `<div class="field" data-imgf="${name}"><span>${label || 'Rasm'}</span><div class="row" style="gap:10px"><img class="thumb" data-prev src="${esc(safeUrl(value) || '')}" alt="" ${safeUrl(value) ? '' : 'style="visibility:hidden"'}>
       <input class="input" name="${name}" value="${esc(value || '')}" placeholder="Rasm havolasi yoki yuklang" style="flex:1">
-      <label class="btn btn-soft" style="cursor:pointer">${icon('camera')} Yuklash<input type="file" accept="image/*" class="sr" data-up></label></div></div>`;
+      <label class="btn btn-soft" style="cursor:pointer">${icon('camera')} ${btn || 'Yuklash'}<input type="file" accept="image/*" class="sr" data-up></label></div></div>`;
   }
-  function wireImage(el, name) {
+  function wireImage(el, name, max) {
+    el = el.querySelector(`[data-imgf=${name}]`) || el;
     const inp = el.querySelector(`[name=${name}]`), prev = el.querySelector('[data-prev]');
     inp.oninput = () => { const ok = safeUrl(inp.value); prev.src = ok || ''; prev.style.visibility = ok ? '' : 'hidden'; };
     el.querySelector('[data-up]').onchange = async e => {
       const f = e.target.files[0]; if (!f) return;
-      try { toast('Rasm yuklanmoqda…'); const data = await VX.resizeImage(f, 1200, 0.82); const r = await call('a.image', { image: data }); inp.value = r.url; inp.oninput(); toast('Yuklandi', 'success'); }
+      try { toast('Rasm yuklanmoqda…'); const data = await VX.resizeImage(f, max || 1200, 0.82); const r = await call('a.image', { image: data }); inp.value = r.url; inp.oninput(); toast('Yuklandi', 'success'); }
       catch (err) { toast(err.message, 'error'); }
     };
   }
@@ -490,7 +491,8 @@
     const m = modal(`<h2>${c.id ? 'Kursni tahrirlash' : 'Yangi kurs'}</h2><form class="stack" id="cf" style="margin-top:12px">
       <label class="field"><span>Kurs nomi</span><input class="input" name="title" value="${esc(c.title || '')}" required></label>
       <label class="field"><span>Qisqa tavsif</span><textarea class="textarea" name="desc">${esc(c.desc || '')}</textarea></label>
-      ${imageField('image', c.image)}
+      ${imageField('image', c.image, 'Kurs rasmi')}
+      ${imageField('teacherPhoto', c.teacherPhoto, 'Ustoz rasmi', 'Ustoz rasmini yuklash')}
       <div class="two"><label class="field"><span>Ustoz</span><input class="input" name="teacher" value="${esc(c.teacher || 'Xusniddin Sharofiddinov')}"></label><label class="field"><span>Oflayn kurs narxi (so'm)</span><input class="input" type="number" min="0" step="1000" name="price" value="${esc(c.price || '')}" placeholder="350000"></label></div>
       <div class="two"><label class="field"><span>Tartib raqami</span><input class="input" type="number" name="order" value="${esc(c.order || 0)}"></label><label class="row" style="margin-top:28px"><input type="checkbox" name="active" ${c.active === false ? '' : 'checked'}> Saytda ko'rinsin</label></div>
       <h3 style="margin:10px 0 0">🎓 Sertifikat</h3>
@@ -505,7 +507,7 @@
     const exs = m.el.querySelector('#exs'), exN = m.el.querySelector('#exN'), drawE = () => quizEd(exs, exam, () => { exN.textContent = '(' + exam.length + ' ta)'; });
     drawE();
     m.el.querySelector('#addE').onclick = () => { if (exam.length >= 30) return toast("Ko'pi bilan 30 ta savol", 'error'); exam.push({ q: '', o: ['', '', '', ''], a: 0 }); drawE(); exs.lastElementChild.querySelector('[data-q]').focus(); };
-    wireImage(m.el, 'image');
+    wireImage(m.el, 'image'); wireImage(m.el, 'teacherPhoto', 400);
     m.el.querySelector('#cf').onsubmit = e => { e.preventDefault(); const d = form2obj(e.currentTarget); d.active = !!e.currentTarget.active.checked; d.id = c.id; d.exam = exam;
       busy(e.currentTarget.querySelector('.btn-primary'), () => call('a.course.save', { course: d })).then(() => { toast('Saqlandi', 'success'); m.close(); pCourses(); }).catch(err => toast(err.message, 'error')); };
     const del = m.el.querySelector('#del');
@@ -648,15 +650,21 @@
     clearInterval(CHAT_T);
     const [r, ai] = await Promise.all([call('a.chats'), call('a.ai')]);
     content.innerHTML = head('Kurs chati', "O'quvchilarning kurs bo'yicha savollari. AI yordamchi javob bera olmagan savollar <b>«Ustoz kerak»</b> belgisi bilan chiqadi.") + `
-      <div class="card" style="padding:14px 18px;margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><b>AI yordamchi:</b>${ai.on ? `<span class="badge green">Ulangan · ${esc(ai.model)}</span><button class="btn btn-soft btn-sm" id="aiOff">O'chirish</button>` : `<span class="badge gray">Ulanmagan</span><span class="muted" style="font-size:13px">Hozircha barcha savollar sizga keladi.</span><button class="btn btn-primary btn-sm" id="aiOn">Kalitni kiritish</button>`}</div>
+      <div class="card" style="padding:14px 18px;margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><b>AI yordamchi:</b>${ai.on ? `<span class="badge green">Ulangan · ${esc(ai.provider)} · ${esc(ai.model)}</span><button class="btn btn-soft btn-sm" id="aiTest">Sinab ko'rish</button><button class="btn btn-soft btn-sm" id="aiOff">O'chirish</button>` : `<span class="badge gray">Ulanmagan</span><span class="muted" style="font-size:13px">Hozircha barcha savollar sizga keladi.</span><button class="btn btn-primary btn-sm" id="aiOn">Kalitni kiritish</button>`}</div>
       <div class="chat-wrap"><div class="card chat-list">${r.threads.map(t => `<button type="button" class="chat-th ${CHAT_SEL === t.userId + '|' + t.courseId ? 'on' : ''}" data-u="${esc(t.userId)}" data-c="${esc(t.courseId)}"><div class="row between"><b>${esc(t.name)}</b>${t.unread ? `<span class="badge ${t.esc ? 'orange' : 'blue'}">${t.esc ? 'Ustoz kerak' : t.unread}</span>` : ''}</div><small class="muted">${esc(t.course)}</small><span class="muted" style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${t.lastFrom === 'user' ? '' : t.lastFrom === 'ai' ? '🤖 ' : 'Siz: '}${esc(t.last)}</span></button>`).join('') || '<div class="muted" style="padding:20px">Hali xabar yo\'q.</div>'}</div>
         <div class="card chat-pane" id="chPane"><div class="muted" style="margin:auto">Chap tomondan suhbatni tanlang</div></div></div>`;
     const on = document.getElementById('aiOn'), off = document.getElementById('aiOff');
     if (on) on.onclick = () => {
-      const m = modal(`<h2>AI yordamchini ulash</h2><form class="stack" id="aif" style="margin-top:12px"><p class="muted" style="margin:0">Anthropic API kaliti (sk-ant-…). AI har bir kursning nomi, darslari, tavsiflari va kurs sozlamasidagi «AI uchun bilim» matnidan foydalanib javob beradi. Bilmagan savolini sizga yuboradi.</p>
-        <label class="field"><span>API kalit</span><input class="input" name="key" autocomplete="off" placeholder="sk-ant-..." required></label>
+      const m = modal(`<h2>AI yordamchini ulash</h2><form class="stack" id="aif" style="margin-top:12px"><p class="muted" style="margin:0">Google Gemini (AQ.… yoki AIza…) yoki Claude (sk-ant-…) API kaliti. AI har bir kursning nomi, darslari, tavsiflari va kurs sozlamasidagi «AI uchun bilim» matnidan foydalanib javob beradi. Bilmagan savolini sizga yuboradi. Kalit saqlanishidan oldin sinab ko'riladi.</p>
+        <label class="field"><span>API kalit</span><input class="input" name="key" autocomplete="off" placeholder="AQ.… yoki sk-ant-…" required></label>
         <div class="row" style="justify-content:flex-end"><button type="button" class="btn btn-plain" data-close>Bekor</button><button class="btn btn-primary">Ulash</button></div></form>`);
-      m.el.querySelector('#aif').onsubmit = e => { e.preventDefault(); busy(e.currentTarget.querySelector('.btn-primary'), () => call('a.ai.set', { key: e.currentTarget.key.value.trim() })).then(() => { toast('AI yordamchi ulandi', 'success'); m.close(); pChat(); }).catch(err => toast(err.message, 'error')); };
+      m.el.querySelector('#aif').onsubmit = e => { e.preventDefault(); busy(e.currentTarget.querySelector('.btn-primary'), () => call('a.ai.set', { key: e.currentTarget.key.value.trim() })).then(x => { toast(`AI yordamchi ulandi (${x.provider}). Javobi: ${x.reply}`, 'success'); m.close(); pChat(); }).catch(err => toast(err.message, 'error')); };
+    };
+    const tst = document.getElementById('aiTest');
+    if (tst) tst.onclick = () => {
+      const m = modal(`<h2>AI ni sinash</h2><form class="stack" id="atf" style="margin-top:12px"><label class="field"><span>Savol (birinchi kurs bilimlari bo'yicha)</span><input class="input" name="q" value="Bu kursda nimalarni o'rganaman?"></label><div id="atA" class="card" style="padding:14px;white-space:pre-wrap;min-height:60px" aria-live="polite"><span class="muted">Javob shu yerda chiqadi</span></div>
+        <div class="row" style="justify-content:flex-end"><button type="button" class="btn btn-plain" data-close>Yopish</button><button class="btn btn-primary">So'rash</button></div></form>`);
+      m.el.querySelector('#atf').onsubmit = e => { e.preventDefault(); const out = m.el.querySelector('#atA'); busy(e.currentTarget.querySelector('.btn-primary'), () => call('a.ai.test', { text: e.currentTarget.q.value })).then(x => { out.textContent = x.answer; }).catch(err => { out.textContent = err.message; }); };
     };
     if (off) off.onclick = async () => { if (await confirmBox("AI yordamchi o'chirilsinmi? Keyin barcha savollar faqat sizga keladi.", "O'chirish", true)) call('a.ai.set', { off: true }).then(pChat).catch(err => toast(err.message, 'error')); };
     content.querySelectorAll('.chat-th').forEach(b => b.onclick = () => { CHAT_SEL = b.dataset.u + '|' + b.dataset.c; content.querySelectorAll('.chat-th').forEach(x => x.classList.toggle('on', x === b)); const bd = b.querySelector('.badge'); if (bd) bd.remove(); openThread(b.dataset.u, b.dataset.c); });
@@ -973,6 +981,12 @@
     const sm = document.getElementById('secMode');
     if (sm) sm.onchange = () => call('a.security.mode', { mode: sm.value }).then(() => toast('Saqlandi', 'success')).catch(err => toast(err.message, 'error'));
     const off = document.getElementById('tgOff');
+    const tst = document.getElementById('aiTest');
+    if (tst) tst.onclick = () => {
+      const m = modal(`<h2>AI ni sinash</h2><form class="stack" id="atf" style="margin-top:12px"><label class="field"><span>Savol (birinchi kurs bilimlari bo'yicha)</span><input class="input" name="q" value="Bu kursda nimalarni o'rganaman?"></label><div id="atA" class="card" style="padding:14px;white-space:pre-wrap;min-height:60px" aria-live="polite"><span class="muted">Javob shu yerda chiqadi</span></div>
+        <div class="row" style="justify-content:flex-end"><button type="button" class="btn btn-plain" data-close>Yopish</button><button class="btn btn-primary">So'rash</button></div></form>`);
+      m.el.querySelector('#atf').onsubmit = e => { e.preventDefault(); const out = m.el.querySelector('#atA'); busy(e.currentTarget.querySelector('.btn-primary'), () => call('a.ai.test', { text: e.currentTarget.q.value })).then(x => { out.textContent = x.answer; }).catch(err => { out.textContent = err.message; }); };
+    };
     if (off) off.onclick = async () => {
       if (!await confirmBox("Telegram kodi o'chirilsa, admin paneliga faqat parol bilan kiriladi. Davom etasizmi?", "O'chirish", true)) return;
       call('a.security.unlink').then(() => { toast("O'chirildi", 'success'); pSecurity(); }).catch(err => toast(err.message, 'error'));

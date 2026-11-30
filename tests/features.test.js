@@ -70,8 +70,20 @@ t('admin opens thread → read', r.messages.length === 1 && call({ action: 'a.ch
 call({ action: 'a.chat.send', token: AD, userId: uid(A), courseId: course.id, text: 'Monitor — tasvir chiqaradigan qurilma' });
 r = call({ action: 'chat', token: A, courseId: course.id });
 t('student sees teacher reply', r.messages.length === 2 && r.messages[1].from === 'admin');
+call({ action: 'a.course.save', token: AD, course: Object.assign({}, call({ action: 'a.courses', token: AD }).courses[0], { teacherPhoto: 'https://example.com/ustoz.jpg', exam: undefined }) });
+t('teacher photo saved and public', call({ action: 'public' }).courses[0].teacherPhoto === 'https://example.com/ustoz.jpg' && call({ action: 'courses', token: A }).courses[0].teacherPhoto === 'https://example.com/ustoz.jpg');
 t('student cannot read other course chat of others', call({ action: 'chat', token: B, courseId: course.id }).messages.length === 0);
-t('AI key validated', !call({ action: 'a.ai.set', token: AD, key: 'xato' }).ok && call({ action: 'a.ai.set', token: AD, key: 'sk-ant-' + 'x'.repeat(30) }).ok && call({ action: 'a.ai', token: AD }).on);
+t('AI key format validated', !call({ action: 'a.ai.set', token: AD, key: 'xato' }).ok);
+r = call({ action: 'a.ai.set', token: AD, key: 'AQ.Ab8bad' + 'x'.repeat(30) });
+t('non-working Gemini key refused and not saved', !r.ok && /ishlamadi/.test(r.error || r.message || JSON.stringify(r)) && !call({ action: 'a.ai', token: AD }).on);
+r = call({ action: 'a.ai.set', token: AD, key: 'AQ.Ab8good' + 'x'.repeat(30) });
+t('Gemini AQ. key connects', r.ok && r.provider === 'Gemini' && call({ action: 'a.ai', token: AD }).model === 'gemini-flash-latest');
+r = call({ action: 'chat.send', token: A, courseId: course.id, text: 'Monitor nima uchun kerak?' });
+t('AI answers in chat', r.ok && r.messages.length === 2 && r.messages[1].from === 'ai' && /Monitor/.test(r.messages[1].text));
+r = call({ action: 'chat.send', token: A, courseId: course.id, text: 'obuna pulini qaytarasizmi?' });
+t('AI escalates unknown question to admin', r.messages[1].from === 'ai' && /ustozga/.test(r.messages[1].text) && call({ action: 'a.chats', token: AD }).threads[0].esc);
+t('admin AI test', /Monitor/.test(call({ action: 'a.ai.test', token: AD }).answer));
+t('Claude key also supported', call({ action: 'a.ai.set', token: AD, key: 'sk-ant-good' + 'x'.repeat(30) }).provider === 'Claude');
 call({ action: 'a.ai.set', token: AD, off: true });
 
 // --- imtihon va sertifikat ---

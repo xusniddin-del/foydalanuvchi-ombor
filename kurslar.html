@@ -63,7 +63,7 @@
     document.getElementById('grid').innerHTML = list.map((c, i) => `<article class="card" style="animation-delay:${i * 40}ms">
       <div class="img">${safe(c.image) ? `<img src="${esc(c.image)}" alt="${esc(c.title)} kursi muqovasi" loading="lazy">` : ''}</div>
       <h2>${esc(c.title)}</h2>
-      <div class="t"><span class="ms" aria-hidden="true">person</span>Ustoz: ${esc(c.teacher || 'Xusniddin Sharofiddinov')}</div>
+      <div class="t">${safe(c.teacherPhoto) ? `<img src="${esc(c.teacherPhoto)}" alt="" loading="lazy" style="width:28px;height:28px;border-radius:50%;object-fit:cover">` : '<span class="ms" aria-hidden="true">person</span>'}Ustoz: ${esc(c.teacher || 'Xusniddin Sharofiddinov')}</div>
       ${c.price ? `<div class="pr">Oflayn kurs narxi: <strong>${fmt(c.price)}</strong></div>` : ''}
       <a class="go" href="${loggedIn ? 'kabinet.html#kurslar' : 'kirish.html?mode=register'}">Kursga yozilish</a></article>`).join('');
     document.getElementById('empty').hidden = list.length > 0;

@@ -66,7 +66,7 @@
   .k-course h3 { margin: 4px 8px 0; font-size: 19px; font-weight: 700; }
   .k-teacher { margin: 0 8px; display: flex; align-items: center; gap: 10px; color: var(--k-ink2); font-size: 15px; }
   .k-teacher i { width: 28px; height: 28px; border-radius: 50%; background: var(--k-blue-l); color: var(--k-blue); display: grid; place-items: center; font-style: normal; }
-  .k-teacher i .ms { font-size: 18px; }
+  .k-teacher i .ms { font-size: 18px; } .k-teacher i { overflow: hidden; flex: none; } .k-teacher i img { width: 100%; height: 100%; object-fit: cover; }
   .k-course .prog { margin: 0 8px; display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; color: var(--k-muted); }
   .k-course .prog .k-progress { flex: 1; }
   .k-course .k-btn { margin: 4px 4px 0; }
@@ -563,7 +563,7 @@
     return `<a class="k-course" href="#kurs/${esc(c.id)}">
       <div class="img">${safeUrl(c.image) ? `<img src="${esc(c.image)}" alt="${esc(c.title)}" loading="lazy">` : ''}${active ? '' : `<span class="lock">${ms('lock', 1)}</span>`}</div>
       <h3>${esc(c.title)}</h3>
-      <div class="k-teacher"><i>${ms('person', 1)}</i><span>Ustoz: ${esc(c.teacher || 'Xusniddin Sharofiddinov')}</span></div>
+      <div class="k-teacher"><i>${safeUrl(c.teacherPhoto) ? `<img src="${esc(c.teacherPhoto)}" alt="" loading="lazy">` : ms('person', 1)}</i><span>Ustoz: ${esc(c.teacher || 'Xusniddin Sharofiddinov')}</span></div>
       ${active ? `<div class="prog"><div class="k-progress"><i style="width:${c.percent}%"></i></div>${c.watched}/${c.lessons.length}</div>` : ''}
       ${btn}</a>`;
   }
@@ -585,7 +585,8 @@
   const TEACHER = c => c.teacher || 'Xusniddin Sharofiddinov';
   const stars = (n, cls) => `<span class="kx-stars ${cls || ''}" aria-label="${n} / 5">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= Math.round(n) ? 'on' : ''}">★</i>`).join('')}</span>`;
   function courseHead(co, right) {
-    return `<div class="kx-head"><span class="kx-hav">${safeUrl(co.image) ? `<img src="${esc(co.image)}" alt="">` : ms('school', 1)}</span>
+    const ph = safeUrl(co.teacherPhoto) ? co.teacherPhoto : co.image;
+    return `<div class="kx-head"><span class="kx-hav">${safeUrl(ph) ? `<img src="${esc(ph)}" alt="${esc(TEACHER(co))}">` : ms('school', 1)}</span>
       <div style="flex:1;min-width:0"><h1>${esc(co.title)}</h1><small>Ustoz: ${esc(TEACHER(co))}</small></div>${right || ''}</div>
       <div class="kx-prog"><small>O'qish jarayoni</small><div><span>${co.percent}%</span><div class="k-progress"><i style="width:${co.percent}%"></i></div></div></div>`;
   }
@@ -773,7 +774,7 @@
   function stopChat() { clearInterval(CHAT_T); CHAT_T = 0; }
   window.addEventListener('hashchange', stopChat);
   async function chatBox(b, co) {
-    b.innerHTML = `<div class="kx-chat"><div class="hd">${av({ name: TEACHER(co), avatar: '' }, 'k-av')}<div><b>${esc(TEACHER(co))}</b><small id="chSub">Ustoz bilan chat</small></div></div>
+    b.innerHTML = `<div class="kx-chat"><div class="hd">${av({ name: TEACHER(co), avatar: co.teacherPhoto || '' }, 'k-av')}<div><b>${esc(TEACHER(co))}</b><small id="chSub">Ustoz bilan chat</small></div></div>
       <div class="msgs" id="chList" aria-live="polite"><div class="muted" style="margin:auto">Yuklanmoqda…</div></div>
       <form class="in" id="chF"><input name="t" maxlength="1500" placeholder="Xabar yozish..." autocomplete="off" aria-label="Xabar"><button type="submit" aria-label="Yuborish">${ms('send', 1)}</button></form></div>`;
     const list = $('#chList'), f = $('#chF'); let seen = '';
