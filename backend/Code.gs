@@ -27,16 +27,19 @@ var SHEETS = {
   SmsDevices: ['id', 'token', 'model', 'sim', 'appVer', 'lastPing', 'status', 'createdAt'],
   SmsQueue: ['id', 'userId', 'phone', 'name', 'kind', 'ref', 'text', 'source', 'status', 'attempts', 'error', 'createdAt', 'pickedAt', 'sentAt', 'deliveredAt', 'updatedAt'],
   Plans: ['id', 'name', 'months', 'price', 'features', 'popular', 'active', 'order', 'oldPrice'],
-  Courses: ['id', 'title', 'desc', 'image', 'teacher', 'level', 'order', 'active', 'price'],
-  Lessons: ['id', 'courseId', 'order', 'title', 'youtube', 'duration', 'desc', 'quiz', 'active'],
-  Progress: ['key', 'userId', 'lessonId', 'courseId', 'watched', 'best', 'attempts', 'rewarded', 'updatedAt'],
+  Courses: ['id', 'title', 'desc', 'image', 'teacher', 'level', 'order', 'active', 'price', 'certLessons', 'exam', 'examPass', 'aiInfo'],
+  Lessons: ['id', 'courseId', 'order', 'title', 'youtube', 'duration', 'desc', 'quiz', 'active', 'module'],
+  Progress: ['key', 'userId', 'lessonId', 'courseId', 'watched', 'best', 'attempts', 'rewarded', 'updatedAt', 'openedAt'],
   Coins: ['id', 'userId', 'amount', 'type', 'reason', 'at', 'by'],
   Products: ['id', 'name', 'desc', 'image', 'price', 'stock', 'active', 'order', 'category'],
   Orders: ['id', 'userId', 'userName', 'phone', 'productId', 'productName', 'qty', 'price', 'status', 'at'],
   Payments: ['id', 'userId', 'userName', 'phone', 'planId', 'planName', 'months', 'amount', 'provider', 'status', 'createdAt', 'paidAt', 'extId', 'extState', 'extCreate', 'extPerform', 'extCancel', 'extReason', 'receipt', 'payUrl'],
   Settings: ['key', 'value', 'izoh'],
   Applications: ['id', 'userId', 'name', 'phone', 'region', 'school', 'grade', 'telegram', 'why', 'experience', 'photo', 'status', 'at', 'note'],
-  Donations: ['id', 'userId', 'name', 'phone', 'amount', 'receipt', 'status', 'at']
+  Donations: ['id', 'userId', 'name', 'phone', 'amount', 'receipt', 'status', 'at', 'provider', 'extId', 'payUrl', 'note', 'paidAt'],
+  Reviews: ['id', 'target', 'userId', 'name', 'avatar', 'stars', 'text', 'status', 'at'],
+  Chat: ['id', 'courseId', 'userId', 'userName', 'from', 'text', 'status', 'at'],
+  Certs: ['id', 'num', 'userId', 'name', 'courseId', 'courseTitle', 'score', 'total', 'issuedAt', 'status']
 };
 
 var DEFAULT_SETTINGS = [
@@ -122,7 +125,8 @@ var PUBLIC = {
   'smsPair': smsPair,
   'smsPull': smsPull,
   'smsReport': smsReport,
-  'smsUnpair': smsUnpairDev
+  'smsUnpair': smsUnpairDev,
+  'cert.verify': apiCertVerify
 };
 var USER = {
   'me': apiMe,
@@ -150,7 +154,16 @@ var USER = {
   'team.apply': apiTeamApply,
   'donate': apiDonate,
   'sessions': apiSessions,
-  'session.end': apiSessionEnd
+  'session.end': apiSessionEnd,
+  'quiz.check': apiQuizCheck,
+  'reviews': apiReviews,
+  'review.add': apiReviewAdd,
+  'chat': apiChat,
+  'chat.send': apiChatSend,
+  'exam': apiExam,
+  'exam.submit': apiExamSubmit,
+  'certs': apiCerts,
+  'donate.check': apiDonateCheck
 };
 var ADMIN = {
   'a.stats': aStats,
@@ -196,7 +209,16 @@ var ADMIN = {
   'a.security.mode': aSecurityMode,
   'a.sessions': aSessions,
   'a.security.geo': aSecurityGeo,
-  'a.session.end': aSessionEnd
+  'a.session.end': aSessionEnd,
+  'a.reviews': aReviews,
+  'a.review': aReviewAction,
+  'a.chats': aChats,
+  'a.chat': aChatThread,
+  'a.chat.send': aChatSend,
+  'a.ai': aAi,
+  'a.ai.set': aAiSet,
+  'a.certs': aCerts,
+  'a.cert': aCertAction
 };
 var WORKER = {
   'pay.get': wPayGet,
@@ -678,9 +700,10 @@ function catalog() {
       var ls = lessons.filter(function (l) { return l.courseId === x.id; }).sort(function (a, b) { return num(a.order) - num(b.order); });
       return {
         id: x.id, title: x.title, desc: x.desc, image: x.image, teacher: x.teacher, level: x.level, price: num(x.price),
+        certLessons: num(x.certLessons), examPass: num(x.examPass) || 70, exam: (function () { try { return JSON.parse(x.exam || '[]'); } catch (e) { return []; } })(), aiInfo: x.aiInfo || '',
         lessons: ls.map(function (l) {
           var q = []; try { q = JSON.parse(l.quiz || '[]'); } catch (e) {}
-          return { id: l.id, title: l.title, duration: l.duration, desc: l.desc, youtube: l.youtube, quiz: q };
+          return { id: l.id, title: l.title, duration: l.duration, desc: l.desc, youtube: l.youtube, quiz: q, module: l.module || '' };
         })
       };
     });
@@ -705,6 +728,7 @@ function apiPublic() {
   var st = settings(), pub = {};
   PUBLIC_SETTINGS.forEach(function (k) { pub[k] = st[k]; });
   pub.tg_bot = tgBot();
+  pub.tezcheck = tcOn();
   var cat = catalog();
   c = {
     ok: true, settings: pub, plans: plansList(), products: productsList(),
@@ -723,17 +747,18 @@ function progressMap(userId) {
 }
 
 function apiCourses(req, u) {
-  var active = isActive(u), pm = progressMap(u.id);
+  var active = isActive(u), pm = progressMap(u.id), certs = myCerts(u.id);
   var courses = catalog().courses.map(function (c) {
     var prevDone = true;
     var lessons = c.lessons.map(function (l, i) {
       var p = pm[l.id] || {}, done = p.watched === '1';
-      var item = { id: l.id, title: l.title, duration: l.duration, hasQuiz: l.quiz.length > 0, quizSize: l.quiz.length, watched: done, best: num(p.best), attempts: num(p.attempts), locked: !active || !prevDone };
+      var item = { id: l.id, title: l.title, duration: l.duration, module: l.module, hasQuiz: l.quiz.length > 0, quizSize: l.quiz.length, watched: done, best: num(p.best), attempts: num(p.attempts), locked: !active || !prevDone };
       prevDone = done;
       return item;
     });
-    var watched = lessons.filter(function (l) { return l.watched; }).length;
-    return { id: c.id, title: c.title, desc: c.desc, image: c.image, teacher: c.teacher, level: c.level, lessons: lessons, watched: watched, percent: lessons.length ? Math.round(watched / lessons.length * 100) : 0 };
+    var watched = lessons.filter(function (l) { return l.watched; }).length, need = certNeed(c), cert = certs[c.id];
+    return { id: c.id, title: c.title, desc: c.desc, image: c.image, teacher: c.teacher, level: c.level, lessons: lessons, watched: watched, percent: lessons.length ? Math.round(watched / lessons.length * 100) : 0,
+      cert: { need: need, examSize: c.exam.length, pass: c.examPass, ready: need > 0 && watched >= need, num: cert ? cert.num : '' } };
   });
   return { ok: true, active: active, courses: courses };
 }
@@ -757,13 +782,15 @@ function apiLesson(req, u) {
   var f = findLesson(req.id), pm = progressMap(u.id);
   assertOpen(u, f, pm);
   var p = pm[f.lesson.id] || {};
+  // dars birinchi ochilgan vaqt — videoni o'tkazib yuborib testga o'tishning oldini olish uchun
+  if (!p.openedAt && youtubeId(f.lesson.youtube)) withLock(function () { var x = progressRow(u, f); if (!x.openedAt) { x.openedAt = String(Date.now()); save('Progress', x); } });
   return {
     ok: true, course: { id: f.course.id, title: f.course.title },
     lesson: {
       id: f.lesson.id, title: f.lesson.title, desc: f.lesson.desc, duration: f.lesson.duration, youtube: youtubeId(f.lesson.youtube),
       // to'g'ri javoblar o'quvchiga yuborilmaydi
       quiz: f.lesson.quiz.map(function (q) { return { q: q.q, o: q.o }; }),
-      watched: p.watched === '1', best: num(p.best), attempts: num(p.attempts)
+      watched: p.watched === '1', best: num(p.best), attempts: num(p.attempts), module: f.lesson.module
     },
     next: f.course.lessons[f.index + 1] ? f.course.lessons[f.index + 1].id : null,
     prev: f.index > 0 ? f.course.lessons[f.index - 1].id : null
@@ -779,7 +806,7 @@ function youtubeId(v) {
 function progressRow(u, f) {
   var key = u.id + '_' + f.lesson.id, list = rows('Progress');
   for (var i = 0; i < list.length; i++) if (list[i].key === key) return list[i];
-  return insert('Progress', { key: key, userId: u.id, lessonId: f.lesson.id, courseId: f.course.id, watched: '', best: '0', attempts: '0', rewarded: '0', updatedAt: iso() });
+  return insert('Progress', { key: key, userId: u.id, lessonId: f.lesson.id, courseId: f.course.id, watched: '', best: '0', attempts: '0', rewarded: '0', updatedAt: iso(), openedAt: '' });
 }
 
 function apiWatched(req, u) {
@@ -789,6 +816,7 @@ function apiWatched(req, u) {
     var p = progressRow(u, f);
     // testi bor darsda "tugatildi" — testdan keyin; testsiz darsda — videoni ko'rgach
     if (f.lesson.quiz.length && num(p.attempts) === 0) fail('Darsni tugatish uchun testni ishlang.', 'quiz');
+    tooEarly(f, p);
     p.watched = '1'; p.updatedAt = iso(); save('Progress', p);
     return { ok: true };
   });
@@ -800,10 +828,15 @@ function apiQuiz(req, u) {
   var quiz = f.lesson.quiz, answers = Array.isArray(req.answers) ? req.answers : [];
   if (!quiz.length) fail("Bu darsda test yo'q.");
   if (answers.length !== quiz.length) fail('Barcha savollarga javob bering.');
+  // savollar birma-bir tekshirilgan bo'lsa — o'sha birinchi javoblar hisobga olinadi (qayta tanlab bo'lmaydi)
+  var ck = quizMemo(u, f.lesson.id), cache = CacheService.getScriptCache();
+  answers = answers.map(function (a, i) { return ck[i] !== undefined ? ck[i] : a; });
   var correct = 0, result = quiz.map(function (q, i) { var ok = Number(answers[i]) === Number(q.a); if (ok) correct++; return ok; });
   var rate = num(settings().coin_per_correct, 2);
   return withLock(function () {
     var p = progressRow(u, f), first = num(p.attempts) === 0, earned = 0;
+    if (first) tooEarly(f, p);
+    cache.remove('qa:' + u.id + ':' + f.lesson.id);
     p.attempts = String(num(p.attempts) + 1);
     p.best = String(Math.max(num(p.best), correct));
     p.watched = '1';
@@ -1011,7 +1044,7 @@ function tcCall(path, body, idem) {
 /** TezCheck'da chek ochadi → { id, url, state } */
 function tcCreateBill(payId, amount, plan, u, st, back) {
   var site = String(st.site_url || 'https://vectortalim.uz/').replace(/\/*$/, '/');
-  var body = { amount_minor: Math.round(num(amount) * 100), title: 'Vector — ' + plan.name + ' obuna (' + (num(plan.months) > 1 ? num(plan.months) + ' oy' : '1 oy') + ')',
+  var body = { amount_minor: Math.round(num(amount) * 100), title: plan.title || ('Vector — ' + plan.name + ' obuna (' + (num(plan.months) > 1 ? num(plan.months) + ' oy' : '1 oy') + ')'),
     description: (u ? u.name + ' · +998 ' + u.phone : '') + ' · ' + payId, external_reference: payId };
   var d;
   try { d = tcCall('/bills', Object.assign({ return_url: site + (back || 'kabinet.html#premium/') + payId }, body), payId); }
@@ -1066,8 +1099,9 @@ function apiPayCheck(req, u) {
 /** TezCheck webhook: xabarga ishonmaymiz — chekni TezCheck'ning o'zidan so'rab tekshiramiz */
 function tcWebhook(req) {
   try {
-    var bill = String(req.data.bill_id), list = rows('Payments');
-    for (var i = 0; i < list.length; i++) if (list[i].extId === bill && list[i].provider === 'tezcheck') { tcVerify(list[i].id); break; }
+    var bill = String(req.data.bill_id), list = rows('Payments'), hit = false;
+    for (var i = 0; i < list.length; i++) if (list[i].extId === bill && list[i].provider === 'tezcheck') { tcVerify(list[i].id); hit = true; break; }
+    if (!hit) rows('Donations').forEach(function (d) { if (d.extId === bill && d.provider === 'tezcheck') donVerify(d.id); });
     tgFlush();
   } catch (e) { console.error(e); }
   return { ok: true };
@@ -1086,6 +1120,11 @@ function tcSweep() {
     }
     n++;
     try { tcVerify(p.id); } catch (e) { console.error(e); }
+  });
+  rows('Donations').filter(function (d) { return d.provider === 'tezcheck' && d.status === 'kutilmoqda' && d.extId; }).forEach(function (d) {
+    if (n >= 35) return;
+    if (t - (Date.parse(d.at) || 0) > 3 * 864e5) { withLock(function () { var q = byId('Donations', d.id); if (q && q.status === 'kutilmoqda') { q.status = 'bekor'; save('Donations', q); } }); return; }
+    n++; try { donVerify(d.id); } catch (e) { console.error(e); }
   });
   tgFlush();
 }
@@ -1286,10 +1325,12 @@ function aCoinLog(req) {
 function aCourses() {
   var lessons = rows('Lessons');
   return { ok: true, courses: rows('Courses').sort(function (a, b) { return num(a.order) - num(b.order); }).map(function (c) {
+    var ex = []; try { ex = JSON.parse(c.exam || '[]'); } catch (e) {}
     return { id: c.id, title: c.title, desc: c.desc, image: c.image, teacher: c.teacher, level: c.level, price: num(c.price), order: num(c.order), active: c.active !== '0',
+      certLessons: num(c.certLessons), examPass: num(c.examPass) || 70, exam: ex, aiInfo: c.aiInfo || '',
       lessons: lessons.filter(function (l) { return l.courseId === c.id; }).sort(function (a, b) { return num(a.order) - num(b.order); }).map(function (l) {
         var q = []; try { q = JSON.parse(l.quiz || '[]'); } catch (e) {}
-        return { id: l.id, title: l.title, youtube: l.youtube, duration: l.duration, desc: l.desc, order: num(l.order), active: l.active !== '0', quiz: q };
+        return { id: l.id, title: l.title, youtube: l.youtube, duration: l.duration, desc: l.desc, order: num(l.order), active: l.active !== '0', quiz: q, module: l.module || '' };
       }) };
   }) };
 }
@@ -1300,6 +1341,15 @@ function aCourseSave(req) {
   return withLock(function () {
     var x = c.id ? byId('Courses', c.id) : null;
     var data = { title: clip(c.title, 120), desc: clip(c.desc, 1000), image: clip(c.image, 500), teacher: clip(c.teacher, 80), level: clip(c.level, 40), price: String(Math.max(0, Math.round(num(c.price)))), order: String(num(c.order)), active: c.active === false ? '0' : '1' };
+    if (c.certLessons !== undefined) data.certLessons = String(Math.max(0, Math.round(num(c.certLessons))));
+    if (c.examPass !== undefined) data.examPass = String(Math.min(100, Math.max(1, Math.round(num(c.examPass) || 70))));
+    if (c.aiInfo !== undefined) data.aiInfo = clip(c.aiInfo, 20000);
+    if (c.exam !== undefined) {
+      var ex = cleanQuiz(c.exam);
+      if (ex.length && ex.length < 5) fail("Yakuniy imtihonga kamida 5 ta savol kiriting (tavsiya: 15–30 ta).");
+      data.exam = JSON.stringify(ex);
+      if (data.exam.length > 45000) fail('Imtihon juda katta.');
+    }
     if (x) { Object.keys(data).forEach(function (k) { x[k] = data[k]; }); save('Courses', x); }
     else { data.id = newId('K'); x = insert('Courses', data); }
     cacheClear();
@@ -1338,7 +1388,7 @@ function aLessonSave(req) {
   if (quiz.length > 45000) fail('Test juda katta.');
   return withLock(function () {
     var x = l.id ? byId('Lessons', l.id) : null;
-    var data = { courseId: String(l.courseId), title: clip(l.title, 160), youtube: clip(l.youtube, 200), duration: clip(l.duration, 20), desc: clip(l.desc, 3000), quiz: quiz, active: l.active === false ? '0' : '1' };
+    var data = { courseId: String(l.courseId), title: clip(l.title, 160), youtube: clip(l.youtube, 200), duration: clip(l.duration, 20), desc: clip(l.desc, 3000), quiz: quiz, active: l.active === false ? '0' : '1', module: clip(l.module, 80) };
     if (x) { Object.keys(data).forEach(function (k) { x[k] = data[k]; }); if (l.order !== undefined) x.order = String(num(l.order)); save('Lessons', x); }
     else {
       var max = 0; rows('Lessons').forEach(function (r) { if (r.courseId === data.courseId) max = Math.max(max, num(r.order)); });
@@ -1856,13 +1906,53 @@ function apiDonate(req, u) {
   if (limited('donate:' + u.id, 10, 3600)) fail("Juda ko'p urinish. Birozdan so'ng qayta urinib ko'ring.");
   var amount = Math.round(num(req.amount));
   if (amount < 1000 || amount > 100000000) fail("Miqdorni kiriting (kamida 1 000 so'm).");
+  // TezCheck ulangan bo'lsa — onlayn to'lov (Click, Payme, Uzum, karta); aks holda eski usul: chek rasmi
+  if (tcOn() && !req.image) {
+    var d = withLock(function () {
+      var me = findUser(u.id);
+      return insert('Donations', { id: newId('DN'), userId: u.id, name: clip(req.name, 80) || me.name, phone: me.phone, amount: String(amount), receipt: '', status: 'kutilmoqda', at: iso(), provider: 'tezcheck', extId: '', payUrl: '', note: clip(req.note, 300), paidAt: '' });
+    });
+    var st = settings(), bill;
+    try { bill = tcCreateBill(d.id, amount, { name: 'Donat', months: 0, title: "Vector — qo'llab-quvvatlash (donat)" }, findUser(u.id), st, (req.from === 'app' ? 'app.html#donat/' : 'kabinet.html#profil/donat/')); }
+    catch (err) { withLock(function () { var q = byId('Donations', d.id); if (q) { q.status = 'bekor'; save('Donations', q); } }); throw err; }
+    return withLock(function () { var q = byId('Donations', d.id); q.extId = bill.id; q.payUrl = bill.url; save('Donations', q); return { ok: true, id: q.id, url: bill.url }; });
+  }
   if (!req.image) fail("To'lov chekining rasmini yuklang.");
   var url = saveImage(req.image, 'donat-' + u.id);
   return withLock(function () {
     var me = findUser(u.id);
-    insert('Donations', { id: newId('D'), userId: u.id, name: clip(req.name, 80) || me.name, phone: me.phone, amount: String(amount), receipt: url, status: 'yangi', at: iso() });
+    insert('Donations', { id: newId('D'), userId: u.id, name: clip(req.name, 80) || me.name, phone: me.phone, amount: String(amount), receipt: url, status: 'yangi', at: iso(), provider: 'chek', note: clip(req.note, 300) });
     return { ok: true };
   });
+}
+
+/** Donat chekini TezCheck'dan tekshiradi; to'langan bo'lsa — tasdiqlanadi (bir marta) */
+function donVerify(id) {
+  var d = byId('Donations', id);
+  if (!d || d.provider !== 'tezcheck' || d.status !== 'kutilmoqda' || !d.extId) return d;
+  var r = tcCall('/bills/' + encodeURIComponent(d.extId), {});
+  var b = r.bill || {}, pm = r.payment || {};
+  var paid = r.paid === true || b.paid === true || pm.state === 'succeeded';
+  var env = String(r.environment || b.environment || pm.environment || (r.livemode === false || b.livemode === false ? 'test' : 'live'));
+  var testOk = env !== 'test' || PropertiesService.getScriptProperties().getProperty('TEZCHECK_TEST') === 'ha';
+  return withLock(function () {
+    var q = byId('Donations', id);
+    if (!q || q.status !== 'kutilmoqda') return q;
+    if (paid && testOk) {
+      if (pm.amount_minor) q.amount = String(Math.round(num(pm.amount_minor) / 100));
+      q.status = 'tasdiq'; q.paidAt = iso(); save('Donations', q);
+      tgQueue(findUser(q.userId), "💙 Rahmat! " + Number(q.amount).toLocaleString('ru-RU') + " so'm qo'llab-quvvatlovingiz qabul qilindi. Bu bizga ko'proq dars tayyorlashga yordam beradi!");
+      var chat = adminTg(); if (chat) TGQ.push([chat, "💙 <b>Yangi donat:</b> " + Number(q.amount).toLocaleString('ru-RU') + " so'm\n👤 " + tgEsc(q.name) + (q.note ? "\n💬 " + tgEsc(q.note) : ''), null]);
+    } else if (TC_DEAD.indexOf(String(b.state)) >= 0) { q.status = 'bekor'; save('Donations', q); }
+    return q;
+  });
+}
+function apiDonateCheck(req, u) {
+  var d = byId('Donations', req.id);
+  if (!d || d.userId !== u.id) fail('Donat topilmadi.');
+  if (d.status === 'kutilmoqda' && !limited('dchk:' + u.id, 40, 600)) { try { d = donVerify(d.id) || d; } catch (e) { console.error(e); } }
+  tgFlush();
+  return { ok: true, status: d.status, amount: num(d.amount) };
 }
 
 // --- admin: arizalar, donatlar, takliflar ---
@@ -1884,7 +1974,7 @@ function aAppStatus(req) {
 function aDonations() {
   var list = rows('Donations').slice().reverse();
   return { ok: true, total: list.filter(function (d) { return d.status === 'tasdiq'; }).reduce(function (n, d) { return n + num(d.amount); }, 0),
-    donations: list.slice(0, 500).map(function (d) { return { id: d.id, name: d.name, phone: d.phone, amount: num(d.amount), receipt: d.receipt, status: d.status, at: d.at }; }) };
+    donations: list.slice(0, 500).map(function (d) { return { id: d.id, name: d.name, phone: d.phone, amount: num(d.amount), receipt: d.receipt, status: d.status, at: d.at, provider: d.provider || 'chek', note: d.note || '' }; }) };
 }
 function aDonationAction(req) {
   if (['tasdiq', 'bekor'].indexOf(req.status) < 0) fail("Noma'lum holat.");
@@ -2471,6 +2561,7 @@ function onOpen() {
     .addItem("3. To'lov serveri kalitini yaratish", 'makeWorkerSecret')
     .addItem('4. Telegram botni ulash', 'connectTelegram')
     .addItem("5. TezCheck to'lovini ulash", 'connectTezcheck')
+    .addItem('6. AI yordamchini ulash (chat)', 'connectAi')
     .addSeparator()
     .addItem('Keshni tozalash', 'cacheClear')
     .addToUi();
@@ -2571,4 +2662,233 @@ function makeWorkerSecret() {
   var s = newToken();
   PropertiesService.getScriptProperties().setProperty('WORKER_SECRET', s);
   SpreadsheetApp.getUi().alert("To'lov serveri kaliti (Cloudflare Worker'dagi GAS_SECRET ga qo'ying):\n\n" + s + "\n\nUni hech kimga bermang.");
+}
+
+
+// ======================= VIDEO: O'TKAZIB YUBORISHGA QARSHI =======================
+/** "10:25", "1:02:03", "12 daqiqa", "12" → soniya (aniqlab bo'lmasa 0) */
+function durSecs(d) {
+  d = String(d || '').trim();
+  if (/^\d+(:\d{1,2}){1,2}$/.test(d)) return d.split(':').reduce(function (a, x) { return a * 60 + Number(x); }, 0);
+  var m = /(\d+)/.exec(d); return m ? Number(m[1]) * 60 : 0;
+}
+/** Dars ochilganidan beri video davomiyligining kamida 60% vaqti o'tmagan bo'lsa — testga/tugatishga ruxsat yo'q */
+function tooEarly(f, p) {
+  var secs = durSecs(f.lesson.duration), opened = num(p.openedAt);
+  if (!youtubeId(f.lesson.youtube) || secs < 60 || !opened || p.watched === '1') return;
+  var left = Math.ceil((opened + secs * 600 - Date.now()) / 60000);
+  if (left > 0) fail("Avval videoni oxirigacha ko'ring" + (left > 1 ? ' (yana taxminan ' + left + ' daqiqa)' : '') + '.', 'early');
+}
+function quizMemo(u, lessonId) { try { return JSON.parse(CacheService.getScriptCache().get('qa:' + u.id + ':' + lessonId) || '{}'); } catch (e) { return {}; } }
+/** Testdagi bitta savolni tekshirish. Birinchi javob eslab qolinadi — qayta tanlab "to'g'ri"sini topib bo'lmaydi. */
+function apiQuizCheck(req, u) {
+  var f = findLesson(req.id), pm = progressMap(u.id);
+  assertOpen(u, f, pm);
+  var i = Math.round(num(req.i)), q = f.lesson.quiz[i];
+  if (!q) fail('Savol topilmadi.');
+  if (!(pm[f.lesson.id] && pm[f.lesson.id].watched === '1') && num((pm[f.lesson.id] || {}).attempts) === 0) tooEarly(f, pm[f.lesson.id] || {});
+  var memo = quizMemo(u, f.lesson.id), a = memo[i] !== undefined ? memo[i] : Math.round(num(req.a));
+  if (memo[i] === undefined) { memo[i] = a; CacheService.getScriptCache().put('qa:' + u.id + ':' + f.lesson.id, JSON.stringify(memo), 6 * 3600); }
+  return { ok: true, correct: Number(a) === Number(q.a), answer: Number(q.a), chosen: a };
+}
+
+// ======================= IZOHLAR (SHARHLAR) =======================
+/** target: "course:<id>" yoki "product:<id>" */
+function reviewTarget(t) {
+  var m = /^(course|product):([\w-]{1,40})$/.exec(String(t || ''));
+  if (!m) fail("Noto'g'ri manzil.");
+  var ok = m[1] === 'course' ? catalog().courses.some(function (c) { return c.id === m[2]; }) : rows('Products').some(function (p) { return p.id === m[2] && p.active !== '0'; });
+  if (!ok) fail(m[1] === 'course' ? 'Kurs topilmadi.' : 'Mahsulot topilmadi.');
+  return m[0];
+}
+function reviewView(r) { return { id: r.id, name: r.name, avatar: r.avatar, stars: num(r.stars), text: r.text, at: r.at }; }
+function apiReviews(req, u) {
+  var t = reviewTarget(req.target);
+  var list = rows('Reviews').filter(function (r) { return r.target === t && r.status !== 'hidden'; }).reverse();
+  var sum = list.reduce(function (n, r) { return n + num(r.stars); }, 0), mine = null;
+  list.forEach(function (r) { if (r.userId === u.id) mine = reviewView(r); });
+  return { ok: true, avg: list.length ? Math.round(sum / list.length * 10) / 10 : 0, count: list.length, mine: mine, reviews: list.slice(0, 100).map(reviewView) };
+}
+function apiReviewAdd(req, u) {
+  var t = reviewTarget(req.target), stars = Math.round(num(req.stars)), text = clip(req.text, 600);
+  if (stars < 1 || stars > 5) fail("Yulduzcha bilan baholang (1 dan 5 gacha).");
+  if (limited('review:' + u.id, 20, 3600)) fail("Juda ko'p urinish. Birozdan so'ng qayta urinib ko'ring.");
+  if (/^course:/.test(t) && !isActive(findUser(u.id))) fail("Kursga sharh qoldirish uchun Premium obuna kerak.", 'nosub');
+  var res = withLock(function () {
+    var me = findUser(u.id), old = rows('Reviews').filter(function (r) { return r.target === t && r.userId === u.id; })[0];
+    if (old) { old.stars = String(stars); old.text = text; old.at = iso(); old.name = me.name; old.avatar = me.avatar || ''; save('Reviews', old); return { r: old, fresh: false }; }
+    return { r: insert('Reviews', { id: newId('R'), target: t, userId: u.id, name: me.name, avatar: me.avatar || '', stars: String(stars), text: text, status: 'ok', at: iso() }), fresh: true };
+  });
+  var chat = adminTg();
+  if (chat && tgToken() && res.fresh) try { tgSend(chat, '⭐ <b>Yangi sharh</b> (' + stars + '/5)\n👤 ' + tgEsc(res.r.name) + '\n📌 ' + tgEsc(targetTitle(t)) + (text ? '\n💬 ' + tgEsc(text) : '')); } catch (e) { console.error(e); }
+  return { ok: true, review: reviewView(res.r) };
+}
+function targetTitle(t) {
+  var m = String(t).split(':'), x = null;
+  if (m[0] === 'course') catalog().courses.forEach(function (c) { if (c.id === m[1]) x = 'Kurs: ' + c.title; });
+  else rows('Products').forEach(function (p) { if (p.id === m[1]) x = 'Mahsulot: ' + p.name; });
+  return x || t;
+}
+function aReviews() {
+  return { ok: true, reviews: rows('Reviews').slice().reverse().slice(0, 1000).map(function (r) { var v = reviewView(r); v.status = r.status; v.target = r.target; v.where = targetTitle(r.target); return v; }) };
+}
+function aReviewAction(req) {
+  return withLock(function () {
+    var r = byId('Reviews', req.id); if (!r) fail('Sharh topilmadi.');
+    if (req.status === 'delete') removeRow('Reviews', r);
+    else { if (['ok', 'hidden'].indexOf(req.status) < 0) fail("Noma'lum holat."); r.status = req.status; save('Reviews', r); }
+    return { ok: true };
+  });
+}
+
+// ======================= KURS CHATI (ustoz + AI yordamchi) =======================
+// AI kaliti Script Properties'da: AI_KEY (Anthropic API), ixtiyoriy AI_MODEL. Ulash: jadval → Vector → "6. AI yordamchini ulash".
+var AI_ESC = '[ADMIN]';
+function chatView(m) { return { id: m.id, from: m.from, text: m.text, at: m.at }; }
+function chatCourse(id) { var c = null; catalog().courses.forEach(function (x) { if (x.id === String(id)) c = x; }); if (!c) fail('Kurs topilmadi.'); return c; }
+function apiChat(req, u) {
+  var c = chatCourse(req.courseId);
+  var list = rows('Chat').filter(function (m) { return m.courseId === c.id && m.userId === u.id; });
+  return { ok: true, ai: aiOn(), messages: list.slice(-200).map(chatView) };
+}
+function apiChatSend(req, u) {
+  var c = chatCourse(req.courseId), text = clip(req.text, 1500);
+  if (text.length < 1) fail('Xabar yozing.');
+  if (!isActive(findUser(u.id))) fail("Ustoz bilan chat Premium obunada ochiq.", 'nosub');
+  if (limited('chat:' + u.id, 40, 3600)) fail("Juda ko'p xabar. Birozdan so'ng yozing.");
+  var me = findUser(u.id);
+  var msg = withLock(function () { return insert('Chat', { id: newId('M'), courseId: c.id, userId: u.id, userName: me.name, from: 'user', text: text, status: 'new', at: iso() }); });
+  var out = [chatView(msg)], reply = null;
+  if (aiOn()) { try { reply = aiAnswer(c, u, text); } catch (e) { console.error(e); } }
+  withLock(function () {
+    var m = byId('Chat', msg.id);
+    if (reply && reply !== AI_ESC) { m.status = 'ai'; save('Chat', m); out.push(chatView(insert('Chat', { id: newId('M'), courseId: c.id, userId: u.id, userName: me.name, from: 'ai', text: clip(reply, 3000), status: '', at: iso() }))); }
+    else if (reply === AI_ESC) { m.status = 'esc'; save('Chat', m); out.push(chatView(insert('Chat', { id: newId('M'), courseId: c.id, userId: u.id, userName: me.name, from: 'ai', text: "Bu savolni ustozga yubordim. Tez orada javob beradi 🙂", status: '', at: iso() }))); }
+  });
+  if (!reply || reply === AI_ESC) {
+    var chat = adminTg();
+    if (chat && tgToken()) try { tgSend(chat, (reply === AI_ESC ? '❓ <b>AI javob bera olmadi — ustoz kerak</b>' : '💬 <b>Kurs chatida yangi savol</b>') + '\n📚 ' + tgEsc(c.title) + '\n👤 ' + tgEsc(me.name) + '\n\n' + tgEsc(text), { inline_keyboard: [[{ text: '💬 Javob berish', url: String(settings().site_url || 'https://vectortalim.uz/').replace(/\/*$/, '/') + 'admin.html#chat' }]] }); } catch (e) { console.error(e); }
+  }
+  return { ok: true, messages: out };
+}
+function aiOn() { return !!PropertiesService.getScriptProperties().getProperty('AI_KEY'); }
+/** Kurs bilimlari asosida javob. Ishonchi komil bo'lmasa — AI_ESC qaytaradi (savol adminga ketadi). */
+function aiAnswer(c, u, text) {
+  var p = PropertiesService.getScriptProperties(), key = p.getProperty('AI_KEY'), model = p.getProperty('AI_MODEL') || 'claude-haiku-5-5';
+  var know = ['KURS: ' + c.title, c.desc ? 'TAVSIF: ' + c.desc : '', c.aiInfo ? "QO'SHIMCHA BILIM (ustoz yozgan):\n" + c.aiInfo : '',
+    'DARSLAR:\n' + c.lessons.map(function (l, i) { return (i + 1) + '. ' + l.title + (l.module ? ' [' + l.module + ']' : '') + (l.desc ? ' — ' + l.desc : ''); }).join('\n')].filter(String).join('\n\n').slice(0, 60000);
+  var hist = rows('Chat').filter(function (m) { return m.courseId === c.id && m.userId === u.id; }).slice(-9, -1);
+  var msgs = [];
+  hist.forEach(function (m) { var role = m.from === 'user' ? 'user' : 'assistant'; if (msgs.length && msgs[msgs.length - 1].role === role) msgs[msgs.length - 1].content += '\n' + m.text; else msgs.push({ role: role, content: m.text }); });
+  while (msgs.length && msgs[0].role !== 'user') msgs.shift();
+  if (msgs.length && msgs[msgs.length - 1].role === 'user') msgs.pop();
+  msgs.push({ role: 'user', content: text });
+  var sys = "Sen Vector onlayn ta'lim platformasining o'quv yordamchisisan. O'quvchilar asosan 12–16 yoshli bolalar. " +
+    "Faqat quyidagi kurs bo'yicha savollarga o'zbek tilida (o'quvchi rus tilida yozsa — rus tilida), qisqa, sodda va mehribon javob ber. " +
+    "Javobni o'zing yechib bermasdan, tushuntirib yo'l ko'rsat. Kursga aloqasi bo'lmagan, shaxsiy, to'lov/obuna, texnik nosozlik yoki ishonching komil bo'lmagan savol bo'lsa, " +
+    "faqat " + AI_ESC + " deb yoz — savol ustozga yuboriladi.\n\n" + know;
+  var r = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' }, payload: JSON.stringify({ model: model, max_tokens: 700, system: sys, messages: msgs }) });
+  if (r.getResponseCode() !== 200) { console.error('AI ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 300)); return null; }
+  var j = JSON.parse(r.getContentText()), out = (j.content || []).filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('').trim();
+  if (!out || out.indexOf(AI_ESC) >= 0) return AI_ESC;
+  return out;
+}
+function aChats() {
+  var th = {}, cs = {};
+  catalog().courses.forEach(function (c) { cs[c.id] = c.title; });
+  rows('Chat').forEach(function (m) {
+    var k = m.userId + '|' + m.courseId, t = th[k] = th[k] || { userId: m.userId, courseId: m.courseId, course: cs[m.courseId] || '—', name: m.userName, unread: 0, esc: false, last: '', lastFrom: '', at: '' };
+    if (m.from === 'user' && (m.status === 'new' || m.status === 'esc')) { t.unread++; if (m.status === 'esc') t.esc = true; }
+    t.last = m.text; t.lastFrom = m.from; t.at = m.at;
+  });
+  var list = Object.keys(th).map(function (k) { return th[k]; }).sort(function (a, b) { return (b.unread ? 1 : 0) - (a.unread ? 1 : 0) || String(b.at).localeCompare(String(a.at)); });
+  return { ok: true, ai: aiOn(), threads: list.slice(0, 300) };
+}
+function aChatThread(req) {
+  var list = rows('Chat').filter(function (m) { return m.userId === req.userId && m.courseId === req.courseId; });
+  withLock(function () { list.forEach(function (m) { if (m.from === 'user' && (m.status === 'new' || m.status === 'esc')) { var x = byId('Chat', m.id); x.status = 'read'; save('Chat', x); } }); });
+  var u = findUser(req.userId);
+  return { ok: true, user: u ? { id: u.id, name: u.name, phone: u.phone } : null, messages: list.slice(-300).map(chatView) };
+}
+function aChatSend(req) {
+  var text = clip(req.text, 3000);
+  if (!text) fail('Xabar yozing.');
+  var u = findUser(req.userId); if (!u) fail("O'quvchi topilmadi.");
+  var c = chatCourse(req.courseId);
+  var m = withLock(function () { return insert('Chat', { id: newId('M'), courseId: c.id, userId: u.id, userName: u.name, from: 'admin', text: text, status: '', at: iso() }); });
+  tgNotify(u, '💬 <b>Ustozdan javob</b> (' + tgEsc(c.title) + ')\n\n' + tgEsc(text), siteBtn('Chatni ochish', 'kabinet.html#kurs/' + c.id));
+  return { ok: true, message: chatView(m) };
+}
+function aAi() { var p = PropertiesService.getScriptProperties(); return { ok: true, on: aiOn(), model: p.getProperty('AI_MODEL') || 'claude-haiku-5-5' }; }
+function aAiSet(req) {
+  var p = PropertiesService.getScriptProperties();
+  if (req.off) { p.deleteProperty('AI_KEY'); return { ok: true, on: false }; }
+  var k = clip(req.key, 300);
+  if (!/^sk-ant-[\w-]{20,}$/.test(k)) fail("Kalit noto'g'ri ko'rinishda (sk-ant- bilan boshlanadi).");
+  p.setProperty('AI_KEY', k);
+  if (req.model) p.setProperty('AI_MODEL', clip(req.model, 60));
+  return { ok: true, on: true };
+}
+/** Jadval menyusi: AI kalitini kiritish */
+function connectAi() {
+  var ui = SpreadsheetApp.getUi();
+  var k = ui.prompt('AI yordamchi', "Anthropic API kalitini kiriting (sk-ant- bilan boshlanadi). O'chirish uchun bo'sh qoldiring:", ui.ButtonSet.OK_CANCEL);
+  if (k.getSelectedButton() !== ui.Button.OK) return;
+  var v = k.getResponseText().trim(), p = PropertiesService.getScriptProperties();
+  if (!v) { p.deleteProperty('AI_KEY'); ui.alert("AI yordamchi o'chirildi. Savollar faqat adminga keladi."); return; }
+  try { aAiSet({ key: v }); ui.alert('Tayyor! AI yordamchi ulandi.'); } catch (e) { ui.alert(e.userMessage || e.message); }
+}
+
+// ======================= SERTIFIKATLAR VA YAKUNIY IMTIHON =======================
+/** Sertifikat uchun nechta darsni tugatish kerak (0 yoki darslar sonidan ko'p bo'lsa — hammasi) */
+function certNeed(c) { var n = c.lessons.length, k = num(c.certLessons); return k > 0 && k < n ? k : n; }
+function myCerts(userId) { var m = {}; rows('Certs').forEach(function (x) { if (x.userId === userId && x.status !== 'revoked') m[x.courseId] = x; }); return m; }
+function certView(x) { return { id: x.id, num: x.num, name: x.name, courseId: x.courseId, course: x.courseTitle, score: num(x.score), total: num(x.total), issuedAt: x.issuedAt, status: x.status || 'ok' }; }
+function examGate(u, c) {
+  if (!isActive(findUser(u.id))) fail("Imtihon uchun Premium obuna kerak.", 'nosub');
+  var pm = progressMap(u.id), done = c.lessons.filter(function (l) { return pm[l.id] && pm[l.id].watched === '1'; }).length, need = certNeed(c);
+  if (!need || done < need) fail("Yakuniy imtihon uchun avval " + need + " ta darsni tugating (hozir: " + done + ").", 'locked');
+}
+function apiExam(req, u) {
+  var c = chatCourse(req.courseId);
+  examGate(u, c);
+  var have = myCerts(u.id)[c.id];
+  return { ok: true, course: { id: c.id, title: c.title }, pass: c.examPass, cert: have ? certView(have) : null, questions: c.exam.map(function (q) { return { q: q.q, o: q.o }; }) };
+}
+function apiExamSubmit(req, u) {
+  var c = chatCourse(req.courseId);
+  examGate(u, c);
+  if (limited('exam:' + u.id, 30, 3600)) fail("Juda ko'p urinish. Birozdan so'ng qayta urinib ko'ring.");
+  var ans = Array.isArray(req.answers) ? req.answers : [];
+  if (ans.length !== c.exam.length) fail('Barcha savollarga javob bering.');
+  var correct = 0; c.exam.forEach(function (q, i) { if (Number(ans[i]) === Number(q.a)) correct++; });
+  var total = c.exam.length, pct = total ? Math.round(correct / total * 100) : 100, passed = pct >= c.examPass;
+  var res = withLock(function () {
+    var me = findUser(u.id), have = myCerts(u.id)[c.id];
+    if (!passed) return { cert: have || null, fresh: false };
+    if (have) { if (correct > num(have.score)) { have.score = String(correct); have.total = String(total); save('Certs', have); } return { cert: have, fresh: false }; }
+    var max = 100000; rows('Certs').forEach(function (x) { max = Math.max(max, num(x.num)); });
+    return { cert: insert('Certs', { id: newId('S'), num: String(max + 1), userId: me.id, name: me.name, courseId: c.id, courseTitle: c.title, score: String(correct), total: String(total), issuedAt: iso(), status: 'ok' }), fresh: true };
+  });
+  if (res.fresh) {
+    tgNotify(findUser(u.id), '🎓 <b>Tabriklaymiz!</b> «' + tgEsc(c.title) + '» kursini tugatdingiz va sertifikat oldingiz.\nSertifikat raqami: <b>' + res.cert.num + '</b>', siteBtn('Sertifikatni yuklab olish', 'kabinet.html#profil/sertifikat'));
+    var chat = adminTg(); if (chat && tgToken()) try { tgSend(chat, '🎓 <b>Yangi sertifikat</b> №' + res.cert.num + '\n👤 ' + tgEsc(res.cert.name) + '\n📚 ' + tgEsc(c.title) + '\n✅ ' + correct + '/' + total); } catch (e) { console.error(e); }
+  }
+  return { ok: true, correct: correct, total: total, percent: pct, pass: c.examPass, passed: passed, cert: res.cert ? certView(res.cert) : null, fresh: res.fresh };
+}
+function apiCerts(req, u) { return { ok: true, certs: rows('Certs').filter(function (x) { return x.userId === u.id && x.status !== 'revoked'; }).reverse().map(certView) }; }
+/** Ommaviy: sertifikat haqiqiyligini tekshirish (telefon va shaxsiy ma'lumotlar ko'rsatilmaydi) */
+function apiCertVerify(req) {
+  var id = String(req.id || '').replace(/\D/g, '').slice(0, 10);
+  if (!id) fail('Sertifikat raqamini kiriting.');
+  if (limited('cv:' + (req.cl && req.cl.ip || 'x'), 300, 600)) fail("Juda ko'p urinish. Birozdan so'ng qayta urinib ko'ring.");
+  var x = rows('Certs').filter(function (c) { return c.num === id; })[0];
+  if (!x) return { ok: true, found: false };
+  return { ok: true, found: true, cert: { num: x.num, name: x.name, course: x.courseTitle, issuedAt: x.issuedAt, percent: num(x.total) ? Math.round(num(x.score) / num(x.total) * 100) : 100, valid: x.status !== 'revoked' } };
+}
+function aCerts() { return { ok: true, certs: rows('Certs').slice().reverse().slice(0, 2000).map(certView) }; }
+function aCertAction(req) {
+  if (['ok', 'revoked'].indexOf(req.status) < 0) fail("Noma'lum holat.");
+  return withLock(function () { var x = byId('Certs', req.id); if (!x) fail('Sertifikat topilmadi.'); x.status = req.status; save('Certs', x); return { ok: true }; });
 }

@@ -31,6 +31,11 @@ http.createServer((req, res) => {
     });
     return;
   }
+  // video ko'rilgandek: barcha darslar ochilgan vaqtini 1 soat oldinga suradi (o'tkazib yuborishga qarshi tekshiruvni sinash uchun)
+  if (url.pathname === '/dev/age' && req.method === 'POST') {
+    g.ctx.rows('Progress').forEach(p => { if (p.openedAt) { p.openedAt = String(Date.now() - 36e5); g.ctx.save('Progress', p); } });
+    res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end('{"ok":true}');
+  }
   if (url.pathname === '/dev/tc-pay' && req.method === 'POST') {
     let body = '';
     req.on('data', c => { body += c; });

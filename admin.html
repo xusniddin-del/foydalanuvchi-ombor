@@ -169,6 +169,19 @@
   .course-box summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 14px; padding: 14px 16px; }
   .course-box summary::-webkit-details-marker { display: none; }
   .lrow { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-top: 1px solid var(--line); }
+  .badge.blue { background: rgba(30,99,240,.12); color: #1E63F0; }
+  .chat-wrap { display: grid; grid-template-columns: 320px 1fr; gap: 16px; align-items: start; }
+  .chat-list { padding: 6px; max-height: 70vh; overflow: auto; display: flex; flex-direction: column; gap: 4px; }
+  .chat-th { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 10px 12px; border-radius: 12px; border: 0; background: transparent; color: inherit; cursor: pointer; font: inherit; min-width: 0; }
+  .chat-th:hover { background: rgba(127,127,127,.1); } .chat-th.on { background: rgba(30,99,240,.15); }
+  .chat-pane { display: flex; flex-direction: column; height: 70vh; padding: 0; overflow: hidden; }
+  .chat-hd { padding: 14px 18px; border-bottom: 1px solid rgba(127,127,127,.2); }
+  .chat-msgs { flex: 1; overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+  .chat-msgs .bub { max-width: 75%; padding: 8px 12px; border-radius: 14px; background: rgba(127,127,127,.14); align-self: flex-start; }
+  .chat-msgs .bub.admin { align-self: flex-end; background: #1E63F0; color: #fff; } .chat-msgs .bub.ai { background: rgba(122,90,248,.18); }
+  .chat-msgs .bub small { font-weight: 700; font-size: 11px; opacity: .8; } .chat-msgs .bub p { margin: 2px 0; white-space: pre-wrap; word-break: break-word; } .chat-msgs .bub time { font-size: 10px; opacity: .6; }
+  .chat-in { display: flex; gap: 10px; padding: 12px; border-top: 1px solid rgba(127,127,127,.2); align-items: flex-end; } .chat-in textarea { flex: 1; min-height: 46px; }
+  @media (max-width: 860px) { .chat-wrap { grid-template-columns: 1fr; } .chat-pane { height: 60vh; } }
 </style>
 </head>
 <body>
@@ -253,7 +266,7 @@
 
   // ================= QOBIQ =================
   const NAV = [['panel', 'Bosh panel', 'chart'], ['oquvchilar', "O'quvchilar", 'users'], ['tolovlar', "To'lovlar", 'card'], ['kurslar', 'Kurslar va darslar', 'book'],
-    ['dokon', "Do'kon", 'shop'], ['buyurtmalar', 'Buyurtmalar', 'box'], ['coinlar', 'Coinlar tarixi', 'coin'], ['arizalar', 'Sardor arizalari', 'users'], ['donatlar', 'Donatlar', 'coin'], ['takliflar', 'Takliflar (promokod)', 'star'], ['xabar', 'Telegram xabar', 'tg'], ['sms', 'Avto-SMS', 'phone'], ['xavfsizlik', 'Xavfsizlik', 'shield'], ['tariflar', 'Tariflar', 'star'], ['sozlamalar', 'Sozlamalar', 'settings']];
+    ['dokon', "Do'kon", 'shop'], ['buyurtmalar', 'Buyurtmalar', 'box'], ['coinlar', 'Coinlar tarixi', 'coin'], ['arizalar', 'Sardor arizalari', 'users'], ['donatlar', 'Donatlar', 'coin'], ['izohlar', 'Izohlar', 'star'], ['chat', 'Kurs chati', 'tg'], ['sertifikatlar', 'Sertifikatlar', 'trophy'], ['takliflar', 'Takliflar (promokod)', 'star'], ['xabar', 'Telegram xabar', 'tg'], ['sms', 'Avto-SMS', 'phone'], ['xavfsizlik', 'Xavfsizlik', 'shield'], ['tariflar', 'Tariflar', 'star'], ['sozlamalar', 'Sozlamalar', 'settings']];
   const GRP = { 0: 'Asosiy', 3: "Ta'lim va do'kon", 7: 'Jamoa', 10: 'Sozlash' };
   function shell() {
     root.innerHTML = `<div class="mbar"><button class="icon-btn" id="mb" aria-label="Menyu">${icon('menu')}</button><b>Vector Admin</b></div>
@@ -266,7 +279,7 @@
     document.getElementById('out').onclick = async e => { e.preventDefault(); try { await call('logout', { token: VX.adminToken() }); } catch (_) {} VX.setAdminToken(null); loginScreen(); };
     window.onhashchange = go; go();
   }
-  const pages = { panel: pPanel, oquvchilar: pUsers, tolovlar: pPayments, kurslar: pCourses, dokon: pProducts, buyurtmalar: pOrders, coinlar: pCoinLog, arizalar: pApps, donatlar: pDonations, takliflar: pRefs, xabar: pBroadcast, sms: pSms, xavfsizlik: pSecurity, tariflar: pPlans, sozlamalar: pSettings };
+  const pages = { panel: pPanel, oquvchilar: pUsers, tolovlar: pPayments, kurslar: pCourses, dokon: pProducts, buyurtmalar: pOrders, coinlar: pCoinLog, arizalar: pApps, donatlar: pDonations, izohlar: pReviews, chat: pChat, sertifikatlar: pCerts, takliflar: pRefs, xabar: pBroadcast, sms: pSms, xavfsizlik: pSecurity, tariflar: pPlans, sozlamalar: pSettings };
   async function go(silent) {
     const name = (location.hash.slice(1) || 'panel').split('/')[0], fn = pages[name] || pPanel;
     if (silent === true) {
@@ -464,9 +477,9 @@
     const r = await call('a.courses');
     content.innerHTML = head('Kurslar va darslar', "Darslar YouTube havolasi bilan qo'shiladi (videoni YouTube'ga \"Ro'yxatda yo'q / Unlisted\" qilib yuklang).", '<button class="btn btn-primary" id="addC">' + icon('plus') + ' Yangi kurs</button>') +
       (r.courses.map((c, ci) => `<details class="card course-box" ${ci === 0 || r.courses.length < 4 ? 'open' : ''}><summary>${safeUrl(c.image) ? `<img class="thumb" src="${esc(c.image)}" alt="">` : '<span class="thumb"></span>'}
-        <div style="flex:1;min-width:0"><b style="font-size:17px">${esc(c.title)}</b> ${c.active ? '' : '<span class="badge gray">Yashirin</span>'}<div class="muted" style="font-size:13px">${c.lessons.length} ta dars · ${esc(c.level || '')}</div></div>
+        <div style="flex:1;min-width:0"><b style="font-size:17px">${esc(c.title)}</b> ${c.active ? '' : '<span class="badge gray">Yashirin</span>'}<div class="muted" style="font-size:13px">${c.lessons.length} ta dars · ${c.exam && c.exam.length ? '🎓 imtihon: ' + c.exam.length + ' savol' : '🎓 imtihon yo\'q'}${c.level ? ' · ' + esc(c.level) : ''}</div></div>
         <div class="acts"><button class="btn btn-soft btn-sm" data-ec="${esc(c.id)}">${icon('edit')}</button><button class="btn btn-primary btn-sm" data-al="${esc(c.id)}">${icon('plus')} Dars</button></div></summary>
-        ${c.lessons.map((l, i) => `<div class="lrow"><span class="badge gray">${i + 1}</span><div style="flex:1;min-width:0"><b>${esc(l.title)}</b> ${l.active ? '' : '<span class="badge gray">Yashirin</span>'}<div class="muted" style="font-size:12px">${l.youtube ? '🎬 Video bor' : '⚠️ Video yo\'q'} · ${l.quiz.length} ta savol${l.duration ? ' · ' + esc(l.duration) : ''}</div></div>
+        ${c.lessons.map((l, i) => `<div class="lrow"><span class="badge gray">${i + 1}</span><div style="flex:1;min-width:0"><b>${esc(l.title)}</b> ${l.active ? '' : '<span class="badge gray">Yashirin</span>'}<div class="muted" style="font-size:12px">${l.module ? '📂 ' + esc(l.module) + ' · ' : ''}${l.youtube ? '🎬 Video bor' : '⚠️ Video yo\'q'} · ${l.quiz.length} ta savol${l.duration ? ' · ' + esc(l.duration) : ''}</div></div>
           <button class="btn btn-soft btn-sm" data-el="${esc(l.id)}" data-c="${esc(c.id)}">${icon('edit')} Tahrirlash</button></div>`).join('') || '<div class="lrow muted">Hali dars yo\'q.</div>'}</details>`).join('') || '<div class="card empty">Kurslar yo\'q. "Yangi kurs" tugmasini bosing.</div>');
     document.getElementById('addC').onclick = () => courseModal({});
     content.querySelectorAll('[data-ec]').forEach(b => b.onclick = e => { e.preventDefault(); courseModal(r.courses.find(c => c.id === b.dataset.ec)); });
@@ -480,29 +493,31 @@
       ${imageField('image', c.image)}
       <div class="two"><label class="field"><span>Ustoz</span><input class="input" name="teacher" value="${esc(c.teacher || 'Xusniddin Sharofiddinov')}"></label><label class="field"><span>Oflayn kurs narxi (so'm)</span><input class="input" type="number" min="0" step="1000" name="price" value="${esc(c.price || '')}" placeholder="350000"></label></div>
       <div class="two"><label class="field"><span>Tartib raqami</span><input class="input" type="number" name="order" value="${esc(c.order || 0)}"></label><label class="row" style="margin-top:28px"><input type="checkbox" name="active" ${c.active === false ? '' : 'checked'}> Saytda ko'rinsin</label></div>
-      <div class="row between" style="margin-top:8px">${c.id ? '<button type="button" class="btn btn-danger" id="del">O\'chirish</button>' : '<span></span>'}<div class="row"><button type="button" class="btn btn-plain" data-close>Bekor</button><button class="btn btn-primary">Saqlash</button></div></div></form>`);
+      <h3 style="margin:10px 0 0">🎓 Sertifikat</h3>
+      <div class="two"><label class="field"><span>Sertifikat uchun nechta dars tugatilishi kerak</span><input class="input" type="number" min="0" name="certLessons" value="${esc(c.certLessons || '')}" placeholder="0 — barcha darslar${c.lessons ? ' (' + c.lessons.length + ')' : ''}"></label><label class="field"><span>Imtihondan o'tish bali (%)</span><input class="input" type="number" min="1" max="100" name="examPass" value="${esc(c.examPass || 70)}"></label></div>
+      <div class="row between"><b>Yakuniy imtihon savollari <span class="muted" id="exN"></span></b><button type="button" class="btn btn-soft btn-sm" id="addE">${icon('plus')} Savol</button></div>
+      <p class="hint" style="margin-top:-6px">15–30 ta savol tavsiya qilinadi. O'quvchi darslarni tugatib, imtihondan o'tsa — ID raqamli va QR kodli sertifikat avtomatik beriladi.</p>
+      <div class="stack" id="exs"></div>
+      <h3 style="margin:10px 0 0">🤖 AI yordamchi uchun bilim</h3>
+      <label class="field"><span>Kurs bo'yicha qo'shimcha ma'lumot (AI shu matn, darslar nomi va tavsiflaridan foydalanib javob beradi)</span><textarea class="textarea" name="aiInfo" rows="5" placeholder="Masalan: dars konspektlari, ko'p beriladigan savollar va javoblar, atamalar...">${esc(c.aiInfo || '')}</textarea></label>
+      <div class="row between" style="margin-top:8px">${c.id ? '<button type="button" class="btn btn-danger" id="del">O\'chirish</button>' : '<span></span>'}<div class="row"><button type="button" class="btn btn-plain" data-close>Bekor</button><button class="btn btn-primary">Saqlash</button></div></div></form>`, { wide: true });
+    let exam = (c.exam || []).map(q => ({ q: q.q, o: q.o.slice(), a: q.a }));
+    const exs = m.el.querySelector('#exs'), exN = m.el.querySelector('#exN'), drawE = () => quizEd(exs, exam, () => { exN.textContent = '(' + exam.length + ' ta)'; });
+    drawE();
+    m.el.querySelector('#addE').onclick = () => { if (exam.length >= 30) return toast("Ko'pi bilan 30 ta savol", 'error'); exam.push({ q: '', o: ['', '', '', ''], a: 0 }); drawE(); exs.lastElementChild.querySelector('[data-q]').focus(); };
     wireImage(m.el, 'image');
-    m.el.querySelector('#cf').onsubmit = e => { e.preventDefault(); const d = form2obj(e.currentTarget); d.active = !!e.currentTarget.active.checked; d.id = c.id;
+    m.el.querySelector('#cf').onsubmit = e => { e.preventDefault(); const d = form2obj(e.currentTarget); d.active = !!e.currentTarget.active.checked; d.id = c.id; d.exam = exam;
       busy(e.currentTarget.querySelector('.btn-primary'), () => call('a.course.save', { course: d })).then(() => { toast('Saqlandi', 'success'); m.close(); pCourses(); }).catch(err => toast(err.message, 'error')); };
     const del = m.el.querySelector('#del');
     if (del) del.onclick = async () => { if (await confirmBox(`"${c.title}" kursi va uning barcha darslari o'chirilsinmi?`, "O'chirish", true)) call('a.course.delete', { id: c.id }).then(() => { m.close(); pCourses(); }).catch(err => toast(err.message, 'error')); };
   }
-  function lessonModal(l) {
-    let quiz = (l.quiz || []).map(q => ({ q: q.q, o: q.o.slice(), a: q.a }));
-    const m = modal(`<h2>${l.id ? 'Darsni tahrirlash' : 'Yangi dars'}</h2><form class="stack" id="lf2" style="margin-top:12px">
-      <label class="field"><span>Dars nomi</span><input class="input" name="title" value="${esc(l.title || '')}" required></label>
-      <div class="two"><label class="field"><span>YouTube havolasi</span><input class="input" name="youtube" value="${esc(l.youtube || '')}" placeholder="https://youtu.be/..."></label><label class="field"><span>Davomiyligi</span><input class="input" name="duration" value="${esc(l.duration || '')}" placeholder="12:30"></label></div>
-      <label class="field"><span>Tavsif / topshiriq</span><textarea class="textarea" name="desc">${esc(l.desc || '')}</textarea></label>
-      <div class="two"><label class="field"><span>Tartib raqami</span><input class="input" type="number" name="order" value="${esc(l.order != null ? l.order : '')}" placeholder="avtomatik"></label><label class="row" style="margin-top:28px"><input type="checkbox" name="active" ${l.active === false ? '' : 'checked'}> Saytda ko'rinsin</label></div>
-      <div class="row between"><b>Test savollari</b><button type="button" class="btn btn-soft btn-sm" id="addQ">${icon('plus')} Savol</button></div>
-      <p class="hint" style="margin-top:-6px">To'g'ri javob yonidagi doirachani belgilang. Testsiz dars "Darsni tugatdim" tugmasi bilan yakunlanadi.</p>
-      <div class="stack" id="qs"></div>
-      <div class="row between" style="margin-top:8px">${l.id ? '<button type="button" class="btn btn-danger" id="del">O\'chirish</button>' : '<span></span>'}<div class="row"><button type="button" class="btn btn-plain" data-close>Bekor</button><button class="btn btn-primary" id="sv">Saqlash</button></div></div></form>`, { wide: true });
-    const qs = m.el.querySelector('#qs');
+  /** Test savollari muharriri (dars testi va yakuniy imtihon uchun umumiy) */
+  function quizEd(qs, quiz, onChange) {
     const drawQ = () => {
       qs.innerHTML = quiz.map((q, i) => `<div class="qed" data-i="${i}"><div class="row"><b>${i + 1}.</b><input class="input" data-q value="${esc(q.q)}" placeholder="Savol matni"><button type="button" class="icon-btn" data-rq aria-label="Savolni o'chirish">${icon('trash')}</button></div>
         ${q.o.map((o, j) => `<div class="o"><input type="radio" name="a${i}" value="${j}" ${q.a === j ? 'checked' : ''} aria-label="To'g'ri javob"><input class="input" data-o="${j}" value="${esc(o)}" placeholder="Javob ${j + 1}"><button type="button" class="icon-btn" data-ro="${j}" aria-label="Javobni o'chirish" ${q.o.length <= 2 ? 'disabled' : ''}>${icon('x')}</button></div>`).join('')}
         ${q.o.length < 6 ? '<button type="button" class="btn btn-plain btn-sm" data-ao style="align-self:flex-start">+ Javob</button>' : ''}</div>`).join('');
+      if (onChange) onChange();
       qs.querySelectorAll('.qed').forEach(box => {
         const i = Number(box.dataset.i), q = quiz[i];
         box.querySelector('[data-q]').oninput = e => { q.q = e.target.value; };
@@ -513,11 +528,26 @@
         const ao = box.querySelector('[data-ao]'); if (ao) ao.onclick = () => { q.o.push(''); drawQ(); };
       });
     };
+    drawQ(); if (onChange) onChange();
+  }
+  function lessonModal(l) {
+    let quiz = (l.quiz || []).map(q => ({ q: q.q, o: q.o.slice(), a: q.a }));
+    const m = modal(`<h2>${l.id ? 'Darsni tahrirlash' : 'Yangi dars'}</h2><form class="stack" id="lf2" style="margin-top:12px">
+      <label class="field"><span>Dars nomi</span><input class="input" name="title" value="${esc(l.title || '')}" required></label>
+      <div class="two"><label class="field"><span>YouTube havolasi</span><input class="input" name="youtube" value="${esc(l.youtube || '')}" placeholder="https://youtu.be/..."></label><label class="field"><span>Davomiyligi</span><input class="input" name="duration" value="${esc(l.duration || '')}" placeholder="12:30"></label></div>
+      <label class="field"><span>Modul (bo'lim) nomi</span><input class="input" name="module" value="${esc(l.module || '')}" placeholder="Masalan: 1.1-bo'lim (bo'sh qolsa — «Darslar»)"></label>
+      <label class="field"><span>Tavsif / topshiriq</span><textarea class="textarea" name="desc">${esc(l.desc || '')}</textarea></label>
+      <div class="two"><label class="field"><span>Tartib raqami</span><input class="input" type="number" name="order" value="${esc(l.order != null ? l.order : '')}" placeholder="avtomatik"></label><label class="row" style="margin-top:28px"><input type="checkbox" name="active" ${l.active === false ? '' : 'checked'}> Saytda ko'rinsin</label></div>
+      <div class="row between"><b>Test savollari</b><button type="button" class="btn btn-soft btn-sm" id="addQ">${icon('plus')} Savol</button></div>
+      <p class="hint" style="margin-top:-6px">To'g'ri javob yonidagi doirachani belgilang. Davomiylikni to'g'ri yozing (masalan 12:30) — o'quvchi videoni oxirigacha ko'rmasdan testga o'ta olmaydi. Testsiz dars video tugashi bilan yakunlanadi.</p>
+      <div class="stack" id="qs"></div>
+      <div class="row between" style="margin-top:8px">${l.id ? '<button type="button" class="btn btn-danger" id="del">O\'chirish</button>' : '<span></span>'}<div class="row"><button type="button" class="btn btn-plain" data-close>Bekor</button><button class="btn btn-primary" id="sv">Saqlash</button></div></div></form>`, { wide: true });
+    const qs = m.el.querySelector('#qs'), drawQ = () => quizEd(qs, quiz);
     drawQ();
     m.el.querySelector('#addQ').onclick = () => { quiz.push({ q: '', o: ['', '', ''], a: 0 }); drawQ(); qs.lastElementChild.querySelector('[data-q]').focus(); };
     m.el.querySelector('#lf2').onsubmit = e => {
       e.preventDefault(); const d = form2obj(e.currentTarget);
-      const lesson = { id: l.id, courseId: l.courseId, title: d.title, youtube: d.youtube, duration: d.duration, desc: d.desc, order: d.order, active: !!e.currentTarget.active.checked, quiz };
+      const lesson = { id: l.id, courseId: l.courseId, title: d.title, youtube: d.youtube, duration: d.duration, module: d.module, desc: d.desc, order: d.order, active: !!e.currentTarget.active.checked, quiz };
       busy(m.el.querySelector('#sv'), () => call('a.lesson.save', { lesson })).then(() => { toast('Dars saqlandi', 'success'); m.close(); pCourses(); }).catch(err => toast(err.message, 'error'));
     };
     const del = m.el.querySelector('#del');
@@ -598,15 +628,86 @@
     });
   }
 
+  // ================= IZOHLAR =================
+  async function pReviews() {
+    const r = await call('a.reviews');
+    const st = n => '★★★★★'.slice(0, n) + '<span style="opacity:.25">' + '★★★★★'.slice(n) + '</span>';
+    content.innerHTML = head('Izohlar', "Kurslar va mahsulotlarga qoldirilgan sharhlar. Nomaqbul izohni yashiring yoki o'chiring.") + `
+      <div class="table-wrap"><table class="t"><thead><tr><th>Kim</th><th>Qayerga</th><th>Baho</th><th>Izoh</th><th>Sana</th><th></th></tr></thead><tbody>
+      ${r.reviews.map(x => `<tr ${x.status === 'hidden' ? 'style="opacity:.55"' : ''}><td><b>${esc(x.name)}</b></td><td>${esc(x.where)}</td><td style="color:#1E63F0;white-space:nowrap">${st(x.stars)}</td><td style="max-width:360px;white-space:pre-line">${esc(x.text) || '<span class="muted">—</span>'}</td><td class="muted">${dateTime(x.at)}</td>
+        <td><div class="acts">${x.status === 'hidden' ? `<button class="btn btn-soft btn-sm" data-s="ok" data-id="${esc(x.id)}">Ko'rsatish</button>` : `<button class="btn btn-soft btn-sm" data-s="hidden" data-id="${esc(x.id)}">Yashirish</button>`}<button class="btn btn-danger btn-sm" data-s="delete" data-id="${esc(x.id)}">${icon('trash')}</button></div></td></tr>`).join('') || '<tr><td colspan="6" class="muted" style="text-align:center;padding:30px">Hali izoh yo\'q</td></tr>'}</tbody></table></div>`;
+    content.querySelectorAll('[data-s]').forEach(b => b.onclick = async () => {
+      if (b.dataset.s === 'delete' && !await confirmBox("Izoh butunlay o'chirilsinmi?", "O'chirish", true)) return;
+      busy(b, () => call('a.review', { id: b.dataset.id, status: b.dataset.s })).then(() => { toast('Saqlandi', 'success'); pReviews(); }).catch(err => toast(err.message, 'error'));
+    });
+  }
+
+  // ================= KURS CHATI =================
+  let CHAT_SEL = null, CHAT_T = 0;
+  async function pChat() {
+    clearInterval(CHAT_T);
+    const [r, ai] = await Promise.all([call('a.chats'), call('a.ai')]);
+    content.innerHTML = head('Kurs chati', "O'quvchilarning kurs bo'yicha savollari. AI yordamchi javob bera olmagan savollar <b>«Ustoz kerak»</b> belgisi bilan chiqadi.") + `
+      <div class="card" style="padding:14px 18px;margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><b>AI yordamchi:</b>${ai.on ? `<span class="badge green">Ulangan · ${esc(ai.model)}</span><button class="btn btn-soft btn-sm" id="aiOff">O'chirish</button>` : `<span class="badge gray">Ulanmagan</span><span class="muted" style="font-size:13px">Hozircha barcha savollar sizga keladi.</span><button class="btn btn-primary btn-sm" id="aiOn">Kalitni kiritish</button>`}</div>
+      <div class="chat-wrap"><div class="card chat-list">${r.threads.map(t => `<button type="button" class="chat-th ${CHAT_SEL === t.userId + '|' + t.courseId ? 'on' : ''}" data-u="${esc(t.userId)}" data-c="${esc(t.courseId)}"><div class="row between"><b>${esc(t.name)}</b>${t.unread ? `<span class="badge ${t.esc ? 'orange' : 'blue'}">${t.esc ? 'Ustoz kerak' : t.unread}</span>` : ''}</div><small class="muted">${esc(t.course)}</small><span class="muted" style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${t.lastFrom === 'user' ? '' : t.lastFrom === 'ai' ? '🤖 ' : 'Siz: '}${esc(t.last)}</span></button>`).join('') || '<div class="muted" style="padding:20px">Hali xabar yo\'q.</div>'}</div>
+        <div class="card chat-pane" id="chPane"><div class="muted" style="margin:auto">Chap tomondan suhbatni tanlang</div></div></div>`;
+    const on = document.getElementById('aiOn'), off = document.getElementById('aiOff');
+    if (on) on.onclick = () => {
+      const m = modal(`<h2>AI yordamchini ulash</h2><form class="stack" id="aif" style="margin-top:12px"><p class="muted" style="margin:0">Anthropic API kaliti (sk-ant-…). AI har bir kursning nomi, darslari, tavsiflari va kurs sozlamasidagi «AI uchun bilim» matnidan foydalanib javob beradi. Bilmagan savolini sizga yuboradi.</p>
+        <label class="field"><span>API kalit</span><input class="input" name="key" autocomplete="off" placeholder="sk-ant-..." required></label>
+        <div class="row" style="justify-content:flex-end"><button type="button" class="btn btn-plain" data-close>Bekor</button><button class="btn btn-primary">Ulash</button></div></form>`);
+      m.el.querySelector('#aif').onsubmit = e => { e.preventDefault(); busy(e.currentTarget.querySelector('.btn-primary'), () => call('a.ai.set', { key: e.currentTarget.key.value.trim() })).then(() => { toast('AI yordamchi ulandi', 'success'); m.close(); pChat(); }).catch(err => toast(err.message, 'error')); };
+    };
+    if (off) off.onclick = async () => { if (await confirmBox("AI yordamchi o'chirilsinmi? Keyin barcha savollar faqat sizga keladi.", "O'chirish", true)) call('a.ai.set', { off: true }).then(pChat).catch(err => toast(err.message, 'error')); };
+    content.querySelectorAll('.chat-th').forEach(b => b.onclick = () => { CHAT_SEL = b.dataset.u + '|' + b.dataset.c; content.querySelectorAll('.chat-th').forEach(x => x.classList.toggle('on', x === b)); const bd = b.querySelector('.badge'); if (bd) bd.remove(); openThread(b.dataset.u, b.dataset.c); });
+    if (CHAT_SEL) { const [u, c] = CHAT_SEL.split('|'); openThread(u, c); }
+  }
+  async function openThread(userId, courseId) {
+    clearInterval(CHAT_T);
+    const pane = document.getElementById('chPane'); if (!pane) return;
+    pane.innerHTML = '<div class="muted" style="margin:auto">Yuklanmoqda…</div>';
+    const WHO = { user: '', ai: '🤖 AI yordamchi', admin: 'Siz' };
+    let sig = '';
+    const paint = async () => {
+      const r = await call('a.chat', { userId, courseId }); if (!document.getElementById('chPane')) return clearInterval(CHAT_T);
+      const s = r.messages.map(m => m.id).join(); if (s === sig) return; sig = s;
+      const list = pane.querySelector('.chat-msgs') || (pane.innerHTML = `<div class="chat-hd"><b>${esc(r.user ? r.user.name : '')}</b> <span class="muted">${r.user ? '+998 ' + esc(r.user.phone) : ''}</span></div><div class="chat-msgs"></div><form class="chat-in" id="chIn"><textarea class="textarea" name="t" rows="2" placeholder="Javob yozing… (Ctrl+Enter — yuborish)" required></textarea><button class="btn btn-primary">Yuborish</button></form>`, pane.querySelector('.chat-msgs'));
+      list.innerHTML = r.messages.map(m => `<div class="bub ${m.from}">${WHO[m.from] ? `<small>${WHO[m.from]}</small>` : ''}<p>${esc(m.text)}</p><time>${dateTime(m.at)}</time></div>`).join('');
+      list.scrollTop = list.scrollHeight;
+      const f = pane.querySelector('#chIn');
+      if (!f.dataset.w) {
+        f.dataset.w = 1;
+        f.t.onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) f.requestSubmit(); };
+        f.onsubmit = e => { e.preventDefault(); const t = f.t.value.trim(); if (!t) return; busy(f.querySelector('.btn-primary'), () => call('a.chat.send', { userId, courseId, text: t })).then(() => { f.t.value = ''; paint(); }).catch(err => toast(err.message, 'error')); };
+      }
+    };
+    await paint().catch(err => { pane.innerHTML = `<div class="muted" style="margin:auto">${esc(err.message)}</div>`; });
+    CHAT_T = setInterval(() => { if (!document.hidden) paint().catch(() => {}); }, 8000);
+  }
+
+  // ================= SERTIFIKATLAR =================
+  async function pCerts() {
+    const r = await call('a.certs');
+    content.innerHTML = head('Sertifikatlar', `Berilgan sertifikatlar: <b>${r.certs.filter(x => x.status !== 'revoked').length}</b>. Tekshirish sahifasi: <a href="tekshirish" target="_blank" rel="noopener">vectortalim.uz/tekshirish</a>`) + `
+      <div class="table-wrap"><table class="t"><thead><tr><th>№</th><th>O'quvchi</th><th>Kurs</th><th>Natija</th><th>Sana</th><th>Holat</th><th></th></tr></thead><tbody>
+      ${r.certs.map(x => `<tr><td><b>${esc(x.num)}</b></td><td>${esc(x.name)}</td><td>${esc(x.course)}</td><td>${x.total ? x.score + '/' + x.total + ' (' + Math.round(x.score / x.total * 100) + '%)' : '—'}</td><td class="muted">${dateTime(x.issuedAt)}</td>
+        <td>${x.status === 'revoked' ? '<span class="badge gray">Bekor qilingan</span>' : '<span class="badge green">Haqiqiy</span>'}</td>
+        <td><div class="acts">${x.status === 'revoked' ? `<button class="btn btn-soft btn-sm" data-s="ok" data-id="${esc(x.id)}">Tiklash</button>` : `<button class="btn btn-danger btn-sm" data-s="revoked" data-id="${esc(x.id)}">Bekor qilish</button>`}</div></td></tr>`).join('') || '<tr><td colspan="7" class="muted" style="text-align:center;padding:30px">Hali sertifikat berilmagan. Kurs sozlamasida yakuniy imtihon savollarini kiriting.</td></tr>'}</tbody></table></div>`;
+    content.querySelectorAll('[data-s]').forEach(b => b.onclick = async () => {
+      if (b.dataset.s === 'revoked' && !await confirmBox("Sertifikat bekor qilinsinmi? Tekshirish sahifasida «haqiqiy emas» deb chiqadi.", 'Bekor qilish', true)) return;
+      busy(b, () => call('a.cert', { id: b.dataset.id, status: b.dataset.s })).then(() => { toast('Saqlandi', 'success'); pCerts(); }).catch(err => toast(err.message, 'error'));
+    });
+  }
+
   // ================= DONATLAR =================
   async function pDonations() {
     const r = await call('a.donations');
-    const ST = { yangi: ['orange', 'Tekshirilmoqda'], tasdiq: ['green', 'Tasdiqlangan'], bekor: ['gray', 'Bekor'] };
+    const ST = { yangi: ['orange', 'Tekshirilmoqda'], kutilmoqda: ['orange', "To'lov kutilmoqda"], tasdiq: ['green', 'Tasdiqlangan'], bekor: ['gray', 'Bekor'] };
     content.innerHTML = head('Donatlar', `Tasdiqlangan donatlar jami: <b>${money(r.total)}</b>. Chekni ko'rib, pul kartaga tushganini tekshiring.`) + `
       <div class="table-wrap"><table class="t"><thead><tr><th>Kimdan</th><th>Summa</th><th>Chek</th><th>Sana</th><th>Holat</th><th></th></tr></thead><tbody>
-      ${r.donations.map(d => `<tr><td><b>${esc(d.name)}</b><div class="muted" style="font-size:12px">+998 ${esc(d.phone)}</div></td><td><b>${money(d.amount)}</b></td><td>${d.receipt ? `<a href="${esc(d.receipt)}" target="_blank" rel="noopener" style="font-weight:600">🧾 Ko'rish</a>` : '—'}</td><td class="muted">${dateTime(d.at)}</td>
+      ${r.donations.map(d => `<tr><td><b>${esc(d.name)}</b><div class="muted" style="font-size:12px">+998 ${esc(d.phone)}</div></td><td><b>${money(d.amount)}</b></td><td>${d.provider === 'tezcheck' ? '<span class="badge blue">TezCheck</span>' : d.receipt ? `<a href="${esc(d.receipt)}" target="_blank" rel="noopener" style="font-weight:600">🧾 Ko'rish</a>` : '—'}${d.note ? `<div class="muted" style="font-size:12px;max-width:220px">💬 ${esc(d.note)}</div>` : ''}</td><td class="muted">${dateTime(d.at)}</td>
         <td><span class="badge ${(ST[d.status] || ST.yangi)[0]}">${(ST[d.status] || ST.yangi)[1]}</span></td>
-        <td><div class="acts">${d.status !== 'tasdiq' ? `<button class="btn btn-primary btn-sm" data-ok="${esc(d.id)}">Tasdiqlash</button>` : ''}${d.status !== 'bekor' ? `<button class="btn btn-danger btn-sm" data-no="${esc(d.id)}">Bekor</button>` : ''}</div></td></tr>`).join('') || '<tr><td colspan="6" class="muted" style="text-align:center;padding:30px">Donatlar yo\'q</td></tr>'}</tbody></table></div>`;
+        <td><div class="acts">${d.provider === 'tezcheck' ? '' : d.status !== 'tasdiq' ? `<button class="btn btn-primary btn-sm" data-ok="${esc(d.id)}">Tasdiqlash</button>` : ''}${d.provider !== 'tezcheck' && d.status !== 'bekor' ? `<button class="btn btn-danger btn-sm" data-no="${esc(d.id)}">Bekor</button>` : ''}</div></td></tr>`).join('') || '<tr><td colspan="6" class="muted" style="text-align:center;padding:30px">Donatlar yo\'q</td></tr>'}</tbody></table></div>`;
     content.querySelectorAll('[data-ok],[data-no]').forEach(b => b.onclick = () => busy(b, () => call('a.donation', { id: b.dataset.ok || b.dataset.no, status: b.dataset.ok ? 'tasdiq' : 'bekor' })).then(() => { toast('Saqlandi', 'success'); pDonations(); }).catch(err => toast(err.message, 'error')));
   }
 
