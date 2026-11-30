@@ -5,12 +5,20 @@ BASE = "http://127.0.0.1:8787"
 OUT = sys.argv[1] if len(sys.argv) > 1 else "/tmp/vector-shots"
 os.makedirs(OUT, exist_ok=True)
 res, errors = [], []
+# YouTube IFrame API o'rniga soxta pleyer (tarmoqsiz test)
+FAKE_YT = """window.YT={Player:function(el,o){var f=document.createElement('iframe');f.src='about:blank';f.dataset.vid=o.videoId;el.replaceWith(f);var st=-1,t=0,self=this,ev=o.events||{};
+function set(s){st=s;ev.onStateChange&&ev.onStateChange({data:s});}
+this.getPlayerState=function(){return st};this.playVideo=function(){set(1)};this.pauseVideo=function(){set(2)};this.seekTo=function(x){t=x};
+this.getDuration=function(){return 600};this.getCurrentTime=function(){return t};this.setPlaybackRate=function(){};this.isMuted=function(){return false};this.mute=function(){};this.unMute=function(){};this.destroy=function(){f.remove()};
+setTimeout(function(){ev.onReady&&ev.onReady({target:self})},50);}};setTimeout(function(){window.onYouTubeIframeAPIReady&&onYouTubeIframeAPIReady()},10);"""
+def fake_yt(route): route.fulfill(status=200, content_type="text/javascript", body=FAKE_YT)
 def check(n, c): res.append((n, bool(c))); print(("PASS " if c else "FAIL ") + n)
 
 with sync_playwright() as p:
     b = p.chromium.launch()
     ctx = b.new_context(viewport={"width": 1366, "height": 860})
-    ctx.route(re.compile(r"https://(fonts\.googleapis|fonts\.gstatic|www\.youtube-nocookie).*"), lambda r: r.abort())
+    ctx.route(re.compile(r"https://(fonts\.googleapis|fonts\.gstatic|www\.youtube-nocookie|i\.ytimg).*"), lambda r: r.abort())
+    ctx.route("https://www.youtube.com/iframe_api", fake_yt)
     for u in ["/kurslar.html", "/dokon.html", "/elchilar.html"]:
         pg0 = ctx.new_page(); pg0.on("pageerror", lambda e: errors.append(str(e))); pg0.goto(BASE + u); pg0.wait_for_timeout(700)
         check("page renders: " + u, pg0.locator(".card").count() >= 3); pg0.close()
@@ -122,7 +130,14 @@ with sync_playwright() as p:
     pg.locator(".k-course").first.click(); pg.wait_for_timeout(1000)
     check("course: first lesson open after payment", pg.locator("a.k-lesson").count() == 1 and pg.locator(".k-lesson.locked").count() == 2)
     pg.locator("a.k-lesson").first.click(); pg.wait_for_timeout(1200)
-    check("lesson: video iframe", pg.locator(".k-video iframe").count() == 1)
+    check("lesson: own player, no YouTube iframe before play", pg.locator(".k-video .vp").count() == 1 and pg.locator(".k-video iframe").count() == 0)
+    check("lesson: watermark has name + phone", "Ali Valiyev" in pg.locator(".vp-wm").inner_text() and "+998" in pg.locator(".vp-wm").inner_text())
+    pg.click(".vp-ov"); pg.wait_for_timeout(1500)
+    pg.evaluate("document.querySelector('.vp-fr iframe').style.background='linear-gradient(135deg,#1e63f0,#0b1430)'"); pg.mouse.move(600,500); pg.screenshot(path=f"{OUT}/08a-ijro.png")
+    check("lesson: plays inside cropped frame, YouTube UI not clickable", pg.locator(".vp-fr iframe").count() == 1 and pg.locator(".vp-ov").is_hidden() and pg.evaluate("getComputedStyle(document.querySelector('.vp-fr')).pointerEvents") == "none")
+    pg.evaluate("document.querySelector('.vp-wm').remove()"); pg.wait_for_timeout(200)
+    check("lesson: removed watermark comes back and video pauses", pg.locator(".vp-wm").count() == 1 and pg.locator(".vp-ov.ps").is_visible())
+    pg.screenshot(path=f"{OUT}/08b-pleyer.png")
     pg.locator("input[name=q0][value='0']").check(); pg.locator("input[name=q1][value='1']").check()
     pg.screenshot(path=f"{OUT}/08-dars.png", full_page=True)
     pg.click("#quiz [type=submit]"); pg.wait_for_timeout(1500)
