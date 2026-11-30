@@ -87,6 +87,7 @@
   .k-lesson .t span { color: var(--k-muted); font-size: 13px; }
   .k-video { aspect-ratio: 16/9; border-radius: 22px; overflow: hidden; background: #0B1430; display: grid; place-items: center; color: #9FB3D9; }
   .k-video iframe { width: 100%; height: 100%; border: 0; }
+  .k-video > .vp { border-radius: 22px; }
   .k-q { padding: 18px 20px; border-radius: 18px; border: 1.5px solid var(--k-line); margin: 0; }
   .k-q h4 { margin: 0 0 12px; font-size: 16px; }
   .k-q.good { border-color: #12A150; background: #E3F8EC; } .k-q.bad { border-color: #E5484D; background: #FDECEC; }
@@ -326,6 +327,7 @@
 <script src="assets/js/config.js"></script>
 <script src="assets/js/api.js"></script>
 <script src="assets/js/site.js"></script>
+<script src="assets/js/vplayer.js"></script>
 <script>
 (function () {
   'use strict';
@@ -493,12 +495,13 @@
     const L = r.lesson;
     view.innerHTML = `<a class="k-back" href="#kurs/${esc(r.course.id)}">${ms('arrow_back')} ${esc(r.course.title)}</a>
       <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:18px"><div><h1 class="k-h1">${esc(L.title)}</h1>${L.duration ? `<p class="k-sub">${esc(L.duration)}</p>` : ''}</div>${L.watched ? '<span class="k-badge gn">✓ Tugatilgan</span>' : ''}</div>
-      <div class="k-video">${L.youtube ? `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(L.youtube)}?rel=0&modestbranding=1" title="${esc(L.title)}" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe>` : `<div style="display:flex;flex-direction:column;align-items:center;gap:8px">${ms('smart_display', 1)}Video tez orada qo'shiladi</div>`}</div>
+      <div class="k-video" id="vid">${L.youtube ? '' : `<div style="display:flex;flex-direction:column;align-items:center;gap:8px">${ms('smart_display', 1)}Video tez orada qo'shiladi</div>`}</div>
       ${L.desc ? `<div class="k-card k-pad" style="margin-top:16px;white-space:pre-line">${esc(L.desc)}</div>` : ''}
       <div id="quizBox" style="margin-top:20px"></div>
       <div style="display:flex;justify-content:space-between;gap:12px;margin-top:24px">
         ${r.prev ? `<a class="k-btn gr sm" href="#dars/${esc(r.prev)}">${ms('arrow_back')} Oldingi dars</a>` : '<span></span>'}
         ${r.next ? `<a class="k-btn bl sm" href="#dars/${esc(r.next)}" id="nextBtn" ${L.watched ? '' : 'hidden'}>Keyingi dars ${ms('arrow_forward')}</a>` : ''}</div>`;
+    if (L.youtube) VPlayer.mount($('#vid'), L.youtube, { name: ME && ME.name, phone: ME && ME.phone, title: L.title });
     const box = $('#quizBox');
     const showNext = () => { const n = $('#nextBtn'); if (n) n.hidden = false; };
     if (!L.quiz.length) {
