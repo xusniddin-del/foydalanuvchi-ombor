@@ -88,7 +88,13 @@ t('Gemini 503 (busy) still saves key', r.ok && call({ action: 'a.ai', token: AD 
 call({ action: 'a.ai.set', token: AD, key: 'AQ.Ab8goodlite' + 'x'.repeat(30) });
 t('busy model → falls back to another model', /Monitor/.test(call({ action: 'a.ai.test', token: AD }).answer));
 t('Claude key also supported', call({ action: 'a.ai.set', token: AD, key: 'sk-ant-good' + 'x'.repeat(30) }).provider === 'Claude');
+r = call({ action: 'kiber', token: A, text: 'Parolimni kimga aytsam bo\'ladi?' });
+t('kiber answers with emotion tag stripped', r.ok && r.emotion === 'alert' && /Parolingizni/.test(r.text) && !/\[/.test(r.text));
+call({ action: 'a.ai.set', token: AD, key: 'AQ.Ab8good' + 'x'.repeat(30) });
+r = call({ action: 'kiber.tts', token: A, text: 'Salom!' });
+t('kiber voice (Gemini TTS) returns audio', r.ok && r.audio && /rate=24000/.test(r.mime));
 call({ action: 'a.ai.set', token: AD, off: true });
+t('kiber without AI gives friendly fallback', /Kiber Security/.test(call({ action: 'kiber', token: A, text: 'salom' }).text));
 
 // --- imtihon va sertifikat ---
 t('exam locked for unsubscribed', call({ action: 'exam', token: B, courseId: course.id }).code === 'nosub');

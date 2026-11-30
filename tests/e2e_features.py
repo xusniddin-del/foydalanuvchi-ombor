@@ -62,6 +62,25 @@ with sync_playwright() as p:
       document.body.innerHTML='';const i=new Image();i.src=cv.toDataURL('image/png');i.style.width='1000px';document.body.appendChild(i);}""")
     pg.wait_for_timeout(800); pg.locator("img").screenshot(path=f"{OUT}/06-sertifikat.png")
 
+    # Kiber Security gologramma yordamchisi
+    api("a.ai.set", {"key": "AQ.Ab8good" + "x" * 30}, AD)
+    pg.goto(BASE + "/kabinet.html#kurslar"); pg.reload(); pg.wait_for_timeout(1500)
+    check("kiber: launcher button", pg.locator(".kb-fab").is_visible())
+    pg.click(".kb-fab"); pg.wait_for_timeout(600)
+    check("kiber: hologram opens with greeting", pg.locator(".kb").is_visible() and "Kiber Security" in pg.locator(".kb-say").inner_text())
+    pg.fill(".kb-in input", "Parolimni kimga aytsam bo'ladi?"); pg.click(".kb-in [type=submit]"); pg.wait_for_timeout(1500)
+    check("kiber: answers + alert emotion", "Parolingizni" in pg.locator(".kb-say").inner_text() and "e-alert" in pg.locator(".kb").get_attribute("class"))
+    pg.screenshot(path=f"{OUT}/06b-kiber.png")
+    box0 = pg.locator(".kb").bounding_box(); h = pg.locator(".kb-h").bounding_box()
+    pg.mouse.move(h["x"] + 60, h["y"] + 15); pg.mouse.down(); pg.mouse.move(h["x"] - 500, h["y"] - 200, steps=8); pg.mouse.up()
+    r = pg.locator(".kb-rs").bounding_box(); pg.mouse.move(r["x"] + 10, r["y"] + 10); pg.mouse.down(); pg.mouse.move(r["x"] + 120, r["y"] + 60, steps=8); pg.mouse.up()
+    box1 = pg.locator(".kb").bounding_box()
+    check("kiber: dragged and resized", box1["x"] < box0["x"] - 300 and box1["width"] > box0["width"] + 80)
+    pg.screenshot(path=f"{OUT}/06c-kiber-katta.png")
+    pg.reload(); pg.wait_for_timeout(1500)
+    check("kiber: position remembered", abs(pg.locator(".kb").bounding_box()["x"] - box1["x"]) < 3)
+    pg.click(".kb [data-x]")
+
     # ommaviy tekshirish sahifasi
     pg.goto(BASE + "/tekshirish.html"); pg.wait_for_timeout(600)
     pg.screenshot(path=f"{OUT}/07-tekshirish.png")

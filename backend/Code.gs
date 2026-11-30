@@ -163,7 +163,9 @@ var USER = {
   'exam': apiExam,
   'exam.submit': apiExamSubmit,
   'certs': apiCerts,
-  'donate.check': apiDonateCheck
+  'donate.check': apiDonateCheck,
+  'kiber': apiKiber,
+  'kiber.tts': apiKiberTts
 };
 var ADMIN = {
   'a.stats': aStats,
@@ -2941,4 +2943,63 @@ function aCerts() { return { ok: true, certs: rows('Certs').slice().reverse().sl
 function aCertAction(req) {
   if (['ok', 'revoked'].indexOf(req.status) < 0) fail("Noma'lum holat.");
   return withLock(function () { var x = byId('Certs', req.id); if (!x) fail('Sertifikat topilmadi.'); x.status = req.status; save('Certs', x); return { ok: true }; });
+}
+
+
+// ======================= KIBER SECURITY — gologramma yordamchi =======================
+var KIBER_EMO = ['happy', 'think', 'alert', 'sad', 'wave'];
+function kiberKnow() {
+  var st = settings(), cat = catalog();
+  return [
+    "SAYT: Vector onlayn ta'lim platformasi (" + String(st.site_url || 'https://vectortalim.uz/') + "). 12–16 yoshli o'quvchilar uchun IT kurslari.",
+    'KURSLAR: ' + cat.courses.map(function (c) { return c.title + ' (' + c.lessons.length + ' dars, ustoz: ' + (c.teacher || 'Xusniddin Sharofiddinov') + ')'; }).join('; '),
+    'TARIFLAR: ' + plansList().map(function (p) { return p.name + ' — ' + p.months + ' oy, ' + p.price + " so'm"; }).join('; '),
+    "IMKONIYATLAR: video darslar va testlar; to'g'ri javob uchun coin (" + (st.coin_per_correct || 2) + " coin); coinlarga do'kondan sovg'a olish; liderlar reytingi; har kursda ustoz/AI bilan chat; " +
+      "kursni tugatib yakuniy imtihondan o'tganlarga ID va QR kodli sertifikat; sertifikatni tekshirish: vectortalim.uz/tekshirish; profil → Qurilmalar bo'limida akkaunt qaysi qurilmalarda ochiqligini ko'rish va chiqarib yuborish; Premium obuna onlayn to'lanadi.",
+    'ALOQA: telefon ' + (st.phone || '') + ', Telegram @' + String(st.telegram || 'vectoradminn').replace(/^@/, '')
+  ].join('\n');
+}
+function apiKiber(req, u) {
+  var text = clip(req.text, 600);
+  if (!text) fail('Savol yozing.');
+  if (limited('kiber:' + u.id, 40, 3600)) return { ok: true, text: "Bugun juda ko'p savol berdingiz 🙂 Birozdan so'ng yana gaplashamiz!", emotion: 'happy' };
+  if (!aiOn()) return { ok: true, text: "Salom! Men Kiber Security — Vector'ning qo'riqchisiman. Hozircha AI yoqilmagan, savolingizni ustozga Telegram orqali yozing: @" + String(settings().telegram || 'vectoradminn').replace(/^@/, ''), emotion: 'happy' };
+  var me = findUser(u.id), hist = Array.isArray(req.history) ? req.history.slice(-6) : [], msgs = [];
+  hist.forEach(function (h) { var role = h && h.from === 'me' ? 'user' : 'assistant', t = clip(h && h.text, 600); if (!t) return; if (msgs.length && msgs[msgs.length - 1].role === role) msgs[msgs.length - 1].content += '\n' + t; else msgs.push({ role: role, content: t }); });
+  while (msgs.length && msgs[0].role !== 'user') msgs.shift();
+  if (msgs.length && msgs[msgs.length - 1].role === 'user') msgs.pop();
+  msgs.push({ role: 'user', content: text });
+  var sys = "Sen — Kiber Security, Vector platformasining kuchukcha-qo'riqchisi (Cyber Police formasida). Saytdagi barcha ma'lumotlarni va o'quvchilarni kiberxavfsizlik tahdidlaridan qo'riqlaysan. " +
+    "Gaplashayotgan o'quvchi: " + String(me.name || '').split(' ')[0] + ". O'quvchilar 12–16 yoshli bolalar. Javobing OVOZ bilan o'qiladi: 1–3 qisqa gap, sodda, mehribon, o'zbek tilida (rus tilida yozsa — rus tilida). Emoji, markdown va ro'yxat ishlatma. " +
+    "Sayt, kurslar, coin, sertifikat va kiberxavfsizlik (parol, fishing, shaxsiy ma'lumot) haqida yordam ber. Hech qachon parol, SMS kod yoki karta ma'lumotini so'rama; kimdir so'rasa — aldov ekanini ayt. Bilmagan narsangni o'ylab topma, @" + String(settings().telegram || 'vectoradminn').replace(/^@/, '') + " ga yozishni maslahat ber. " +
+    "Javob oxirida kayfiyatingni qavsda bitta so'z bilan yoz: [happy], [think], [alert] (xavf haqida gapirsang), [sad] yoki [wave] (salomlashsang).\n\n" + kiberKnow();
+  var r = aiCall(sys, msgs);
+  if (r.error) return { ok: true, text: r.busy ? "Serverlarim hozir band ekan, birozdan so'ng qayta so'rang 🙂" : "Kechirasiz, hozir javob bera olmadim. Birozdan so'ng urinib ko'ring.", emotion: 'sad' };
+  var m = /\[(\w+)\]\s*$/.exec(r.text || ''), emo = m && KIBER_EMO.indexOf(m[1]) >= 0 ? m[1] : 'happy';
+  return { ok: true, text: clip(String(r.text || '').replace(/\s*\[\w+\]\s*$/, '').replace(/[*_#`]/g, ''), 1200) || '…', emotion: emo };
+}
+/** Matnni ovozga aylantiradi (Gemini TTS, Nevra'dagi kabi) → { audio: base64 PCM, mime } */
+var KIBER_TTS = [['gemini-3.8-flash-tts', 'new'], ['gemini-3.8-flash-tts', 'old'], ['gemini-3.1-flash-tts-preview', 'new'], ['gemini-3.1-flash-tts-preview', 'old'], ['gemini-2.5-flash-preview-tts', 'old']];
+function apiKiberTts(req, u) {
+  var text = clip(req.text, 700);
+  if (!text) fail("Matn yo'q.");
+  var key = PropertiesService.getScriptProperties().getProperty('AI_KEY');
+  if (!key || aiProvider(key) !== 'gemini') return { ok: true, audio: '' };
+  if (limited('ktts:' + u.id, 40, 3600)) return { ok: true, audio: '' };
+  var props = PropertiesService.getScriptProperties(), known = props.getProperty('KIBER_TTS_OK'), list = KIBER_TTS.slice(), voice = 'Puck', bad = {};
+  if (known) list.sort(function (a, b) { return (b.join('|') === known) - (a.join('|') === known); });
+  for (var i = 0; i < list.length; i++) {
+    var a = list[i]; if (bad[a[0]]) continue;
+    var body = a[1] === 'new'
+      ? { contents: [{ role: 'user', parts: [{ text: text, speech_metadata: { style: "quvnoq, mehribon, bolalarga tushunarli" } }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { voice: voice } } } }
+      : { contents: [{ parts: [{ text: 'Say cheerfully and kindly: ' + text }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } } };
+    var r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + a[0] + ':generateContent', { method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { 'x-goog-api-key': key }, payload: JSON.stringify(body) });
+    var code = r.getResponseCode();
+    if (code === 200) {
+      var parts = ((((JSON.parse(r.getContentText()).candidates || [])[0] || {}).content || {}).parts) || [];
+      for (var p = 0; p < parts.length; p++) { var inl = parts[p].inlineData || parts[p].inline_data; if (inl && inl.data) { props.setProperty('KIBER_TTS_OK', a.join('|')); return { ok: true, audio: inl.data, mime: inl.mimeType || inl.mime_type || 'audio/L16;rate=24000' }; } }
+    }
+    if (code === 429 || code === 503 || code === 404) bad[a[0]] = true;
+  }
+  return { ok: true, audio: '' };
 }

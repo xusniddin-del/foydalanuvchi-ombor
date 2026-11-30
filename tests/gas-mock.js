@@ -90,7 +90,8 @@ function createGas(opts = {}) {
       if (/goodlite/.test(key) && !/flash-lite-latest/.test(url)) return { getResponseCode: () => 503, getContentText: () => '{"error":{"code":503}}' };
       if (!/good/.test(key)) return { getResponseCode: () => 401, getContentText: () => '{"error":{"message":"API key not valid"}}' };
       const last = JSON.stringify(body.contents || body.messages || []).slice(-200);
-      const txt = /obuna/.test(last) ? '[ADMIN]' : 'Monitor — tasvirni ko\'rsatadigan qurilma.';
+      if (/tts/.test(url)) return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ candidates: [{ content: { parts: [{ inlineData: { mimeType: 'audio/L16;codec=pcm;rate=24000', data: Buffer.alloc(4800).toString('base64') } }] } }] }) };
+      const txt = /Kiber Security/.test(JSON.stringify(body.systemInstruction || body.system || '')) ? 'Salom! Parolingizni hech kimga aytmang. [alert]' : /obuna/.test(last) ? '[ADMIN]' : 'Monitor — tasvirni ko\'rsatadigan qurilma.';
       const out = /anthropic/.test(url) ? { content: [{ type: 'text', text: txt }] } : { candidates: [{ content: { parts: [{ text: txt }] } }] };
       return { getResponseCode: () => 200, getContentText: () => JSON.stringify(out) };
     }
