@@ -2775,6 +2775,7 @@ function apiChatSend(req, u) {
 }
 function aiOn() { return !!PropertiesService.getScriptProperties().getProperty('AI_KEY'); }
 /** Kalitga qarab provayder: sk-ant-… — Anthropic (Claude), AQ.… / AIza… — Google Gemini */
+var GEMINI_FALLBACK = ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
 function aiProvider(k) { return /^sk-ant-/.test(String(k || '')) ? 'anthropic' : 'gemini'; }
 function aiModel() {
   var p = PropertiesService.getScriptProperties(), m = p.getProperty('AI_MODEL');
@@ -2790,13 +2791,22 @@ function aiCall(sys, msgs) {
     var j = JSON.parse(r.getContentText());
     return { text: (j.content || []).filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('').trim() };
   }
-  r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-    headers: { 'x-goog-api-key': key },
-    payload: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: msgs.map(function (m) { return { role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }; }),
-      generationConfig: { maxOutputTokens: 700, temperature: 0.4 } }) });
-  if (r.getResponseCode() !== 200) return { error: 'Gemini ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 300) };
-  var g = JSON.parse(r.getContentText()), c = (g.candidates || [])[0] || {};
-  return { text: ((c.content || {}).parts || []).map(function (p) { return p.text || ''; }).join('').trim() };
+  var payload = JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: msgs.map(function (m) { return { role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }; }),
+    generationConfig: { maxOutputTokens: 700, temperature: 0.4 } });
+  // model band bo'lsa (503/429/500) — boshqa modellar bilan qayta urinamiz
+  var list = [model].concat(GEMINI_FALLBACK.filter(function (m) { return m !== model; })), last = '', busy = false;
+  for (var i = 0; i < list.length; i++) {
+    r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(list[i]) + ':generateContent', { method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { 'x-goog-api-key': key }, payload: payload });
+    var code = r.getResponseCode();
+    if (code === 200) {
+      var g = JSON.parse(r.getContentText()), c = (g.candidates || [])[0] || {};
+      return { text: ((c.content || {}).parts || []).map(function (p) { return p.text || ''; }).join('').trim(), model: list[i] };
+    }
+    last = 'Gemini ' + code + ': ' + r.getContentText().slice(0, 300);
+    if (code === 503 || code === 429 || code === 500 || code === 404) { busy = busy || code !== 404; continue; }
+    return { error: last };
+  }
+  return { error: last, busy: busy };
 }
 /** Kurs bilimlari asosida javob. Ishonchi komil bo'lmasa — AI_ESC qaytaradi (savol adminga ketadi). Xatoda — null. */
 function aiAnswer(c, u, text) {
@@ -2854,6 +2864,8 @@ function aAiSet(req) {
   if (req.model) p.setProperty('AI_MODEL', clip(req.model, 60)); else p.deleteProperty('AI_MODEL');
   // kalit ishlashini darhol sinab ko'ramiz
   var t = aiCall("Qisqa javob ber.", [{ role: 'user', content: "Salom! Bitta so'z bilan javob ber: ishlayapsanmi?" }]);
+  // 503/429 — kalit to'g'ri, faqat Google serverlari band: kalitni saqlaymiz
+  if (t.error && t.busy) return { ok: true, on: true, provider: 'Gemini', model: aiModel(), reply: "(kalit to'g'ri, lekin Google modellari hozir band — birozdan so'ng o'zi ishlaydi)" };
   if (t.error) {
     if (old) p.setProperty('AI_KEY', old); else p.deleteProperty('AI_KEY');
     if (oldM) p.setProperty('AI_MODEL', oldM); else p.deleteProperty('AI_MODEL');

@@ -83,6 +83,10 @@ t('AI answers in chat', r.ok && r.messages.length === 2 && r.messages[1].from ==
 r = call({ action: 'chat.send', token: A, courseId: course.id, text: 'obuna pulini qaytarasizmi?' });
 t('AI escalates unknown question to admin', r.messages[1].from === 'ai' && /ustozga/.test(r.messages[1].text) && call({ action: 'a.chats', token: AD }).threads[0].esc);
 t('admin AI test', /Monitor/.test(call({ action: 'a.ai.test', token: AD }).answer));
+r = call({ action: 'a.ai.set', token: AD, key: 'AQ.Ab8busy' + 'x'.repeat(30) });
+t('Gemini 503 (busy) still saves key', r.ok && call({ action: 'a.ai', token: AD }).on);
+call({ action: 'a.ai.set', token: AD, key: 'AQ.Ab8goodlite' + 'x'.repeat(30) });
+t('busy model → falls back to another model', /Monitor/.test(call({ action: 'a.ai.test', token: AD }).answer));
 t('Claude key also supported', call({ action: 'a.ai.set', token: AD, key: 'sk-ant-good' + 'x'.repeat(30) }).provider === 'Claude');
 call({ action: 'a.ai.set', token: AD, off: true });
 

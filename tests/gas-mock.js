@@ -86,6 +86,8 @@ function createGas(opts = {}) {
     // AI taqlidi: kalitda "good" bo'lsa ishlaydi; savolda "obuna" bo'lsa — [ADMIN]
     if (/generativelanguage\.googleapis\.com|api\.anthropic\.com/.test(String(url))) {
       const key = (o.headers || {})['x-goog-api-key'] || (o.headers || {})['x-api-key'] || '', body = JSON.parse(o.payload || '{}');
+      if (/busy/.test(key)) return { getResponseCode: () => 503, getContentText: () => '{"error":{"code":503,"status":"UNAVAILABLE"}}' };
+      if (/goodlite/.test(key) && !/flash-lite-latest/.test(url)) return { getResponseCode: () => 503, getContentText: () => '{"error":{"code":503}}' };
       if (!/good/.test(key)) return { getResponseCode: () => 401, getContentText: () => '{"error":{"message":"API key not valid"}}' };
       const last = JSON.stringify(body.contents || body.messages || []).slice(-200);
       const txt = /obuna/.test(last) ? '[ADMIN]' : 'Monitor — tasvirni ko\'rsatadigan qurilma.';
