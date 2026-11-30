@@ -54,6 +54,7 @@
   .course .body { padding: 22px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
   .course h3 { margin: 0; font-size: 20px; font-weight: 700; color: #1E63F0; }
   .teacher { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #0F172A; }
+  .teacher .tph { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
   .teacher .ms { width: 28px; height: 28px; border-radius: 50%; background: #EAF2FF; color: #1E63F0; display: grid; place-items: center; font-size: 18px; }
   .course .price { font-size: 14px; color: #64748B; }
   .course .price strong { color: #0F172A; }
@@ -334,7 +335,7 @@
       <div data-reveal data-delay="${i * 100}"><article class="course">
         <div class="img">${safe(c.image) ? `<img src="${esc(c.image)}" alt="${esc(c.title)} kursi muqovasi" loading="lazy">` : ''}</div>
         <div class="body"><h3>${esc(c.title)}</h3>
-          <div class="teacher"><span class="ms">person</span>Ustoz: ${esc(c.teacher || 'Xusniddin Sharofiddinov')}</div>
+          <div class="teacher">${/^https:\/\//.test(c.teacherPhoto || '') ? `<img class="tph" src="${esc(c.teacherPhoto)}" alt="" loading="lazy">` : '<span class="ms">person</span>'}Ustoz: ${esc(c.teacher || 'Xusniddin Sharofiddinov')}</div>
           ${c.price ? `<div class="price">Oflayn kurs narxi <strong>${fmt(c.price)}</strong></div>` : ''}
           <a class="go" href="${logged ? 'kabinet.html#kurslar' : 'kirish.html?mode=register'}">Kursga yozilish</a></div></article></div>`).join('');
   }

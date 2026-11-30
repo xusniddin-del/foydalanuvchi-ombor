@@ -27,7 +27,7 @@ var SHEETS = {
   SmsDevices: ['id', 'token', 'model', 'sim', 'appVer', 'lastPing', 'status', 'createdAt'],
   SmsQueue: ['id', 'userId', 'phone', 'name', 'kind', 'ref', 'text', 'source', 'status', 'attempts', 'error', 'createdAt', 'pickedAt', 'sentAt', 'deliveredAt', 'updatedAt'],
   Plans: ['id', 'name', 'months', 'price', 'features', 'popular', 'active', 'order', 'oldPrice'],
-  Courses: ['id', 'title', 'desc', 'image', 'teacher', 'level', 'order', 'active', 'price', 'certLessons', 'exam', 'examPass', 'aiInfo'],
+  Courses: ['id', 'title', 'desc', 'image', 'teacher', 'level', 'order', 'active', 'price', 'certLessons', 'exam', 'examPass', 'aiInfo', 'teacherPhoto'],
   Lessons: ['id', 'courseId', 'order', 'title', 'youtube', 'duration', 'desc', 'quiz', 'active', 'module'],
   Progress: ['key', 'userId', 'lessonId', 'courseId', 'watched', 'best', 'attempts', 'rewarded', 'updatedAt', 'openedAt'],
   Coins: ['id', 'userId', 'amount', 'type', 'reason', 'at', 'by'],
@@ -217,6 +217,7 @@ var ADMIN = {
   'a.chat.send': aChatSend,
   'a.ai': aAi,
   'a.ai.set': aAiSet,
+  'a.ai.test': aAiTest,
   'a.certs': aCerts,
   'a.cert': aCertAction
 };
@@ -700,7 +701,7 @@ function catalog() {
       var ls = lessons.filter(function (l) { return l.courseId === x.id; }).sort(function (a, b) { return num(a.order) - num(b.order); });
       return {
         id: x.id, title: x.title, desc: x.desc, image: x.image, teacher: x.teacher, level: x.level, price: num(x.price),
-        certLessons: num(x.certLessons), examPass: num(x.examPass) || 70, exam: (function () { try { return JSON.parse(x.exam || '[]'); } catch (e) { return []; } })(), aiInfo: x.aiInfo || '',
+        teacherPhoto: x.teacherPhoto || '', certLessons: num(x.certLessons), examPass: num(x.examPass) || 70, exam: (function () { try { return JSON.parse(x.exam || '[]'); } catch (e) { return []; } })(), aiInfo: x.aiInfo || '',
         lessons: ls.map(function (l) {
           var q = []; try { q = JSON.parse(l.quiz || '[]'); } catch (e) {}
           return { id: l.id, title: l.title, duration: l.duration, desc: l.desc, youtube: l.youtube, quiz: q, module: l.module || '' };
@@ -732,7 +733,7 @@ function apiPublic() {
   var cat = catalog();
   c = {
     ok: true, settings: pub, plans: plansList(), products: productsList(),
-    courses: cat.courses.map(function (x) { return { id: x.id, title: x.title, desc: x.desc, image: x.image, teacher: x.teacher, level: x.level, price: x.price, lessons: x.lessons.length }; }),
+    courses: cat.courses.map(function (x) { return { id: x.id, title: x.title, desc: x.desc, image: x.image, teacher: x.teacher, teacherPhoto: x.teacherPhoto, level: x.level, price: x.price, lessons: x.lessons.length }; }),
     stats: { students: rows('Users').length, courses: cat.courses.length, lessons: cat.courses.reduce(function (n, x) { return n + x.lessons.length; }, 0) }
   };
   cachePut('pub', c);
@@ -757,7 +758,7 @@ function apiCourses(req, u) {
       return item;
     });
     var watched = lessons.filter(function (l) { return l.watched; }).length, need = certNeed(c), cert = certs[c.id];
-    return { id: c.id, title: c.title, desc: c.desc, image: c.image, teacher: c.teacher, level: c.level, lessons: lessons, watched: watched, percent: lessons.length ? Math.round(watched / lessons.length * 100) : 0,
+    return { id: c.id, title: c.title, desc: c.desc, image: c.image, teacher: c.teacher, teacherPhoto: c.teacherPhoto, level: c.level, lessons: lessons, watched: watched, percent: lessons.length ? Math.round(watched / lessons.length * 100) : 0,
       cert: { need: need, examSize: c.exam.length, pass: c.examPass, ready: need > 0 && watched >= need, num: cert ? cert.num : '' } };
   });
   return { ok: true, active: active, courses: courses };
@@ -1327,7 +1328,7 @@ function aCourses() {
   return { ok: true, courses: rows('Courses').sort(function (a, b) { return num(a.order) - num(b.order); }).map(function (c) {
     var ex = []; try { ex = JSON.parse(c.exam || '[]'); } catch (e) {}
     return { id: c.id, title: c.title, desc: c.desc, image: c.image, teacher: c.teacher, level: c.level, price: num(c.price), order: num(c.order), active: c.active !== '0',
-      certLessons: num(c.certLessons), examPass: num(c.examPass) || 70, exam: ex, aiInfo: c.aiInfo || '',
+      certLessons: num(c.certLessons), examPass: num(c.examPass) || 70, exam: ex, aiInfo: c.aiInfo || '', teacherPhoto: c.teacherPhoto || '',
       lessons: lessons.filter(function (l) { return l.courseId === c.id; }).sort(function (a, b) { return num(a.order) - num(b.order); }).map(function (l) {
         var q = []; try { q = JSON.parse(l.quiz || '[]'); } catch (e) {}
         return { id: l.id, title: l.title, youtube: l.youtube, duration: l.duration, desc: l.desc, order: num(l.order), active: l.active !== '0', quiz: q, module: l.module || '' };
@@ -1341,6 +1342,7 @@ function aCourseSave(req) {
   return withLock(function () {
     var x = c.id ? byId('Courses', c.id) : null;
     var data = { title: clip(c.title, 120), desc: clip(c.desc, 1000), image: clip(c.image, 500), teacher: clip(c.teacher, 80), level: clip(c.level, 40), price: String(Math.max(0, Math.round(num(c.price)))), order: String(num(c.order)), active: c.active === false ? '0' : '1' };
+    if (c.teacherPhoto !== undefined) data.teacherPhoto = clip(c.teacherPhoto, 500);
     if (c.certLessons !== undefined) data.certLessons = String(Math.max(0, Math.round(num(c.certLessons))));
     if (c.examPass !== undefined) data.examPass = String(Math.min(100, Math.max(1, Math.round(num(c.examPass) || 70))));
     if (c.aiInfo !== undefined) data.aiInfo = clip(c.aiInfo, 20000);
@@ -2772,12 +2774,35 @@ function apiChatSend(req, u) {
   return { ok: true, messages: out };
 }
 function aiOn() { return !!PropertiesService.getScriptProperties().getProperty('AI_KEY'); }
-/** Kurs bilimlari asosida javob. Ishonchi komil bo'lmasa — AI_ESC qaytaradi (savol adminga ketadi). */
+/** Kalitga qarab provayder: sk-ant-… — Anthropic (Claude), AQ.… / AIza… — Google Gemini */
+function aiProvider(k) { return /^sk-ant-/.test(String(k || '')) ? 'anthropic' : 'gemini'; }
+function aiModel() {
+  var p = PropertiesService.getScriptProperties(), m = p.getProperty('AI_MODEL');
+  return m || (aiProvider(p.getProperty('AI_KEY')) === 'anthropic' ? 'claude-haiku-5-5' : 'gemini-flash-latest');
+}
+/** Bitta so'rov: sys — ko'rsatma, msgs — [{role:'user'|'assistant', content}] → { text } yoki { error } */
+function aiCall(sys, msgs) {
+  var key = PropertiesService.getScriptProperties().getProperty('AI_KEY'), model = aiModel(), r;
+  if (aiProvider(key) === 'anthropic') {
+    r = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' }, payload: JSON.stringify({ model: model, max_tokens: 700, system: sys, messages: msgs }) });
+    if (r.getResponseCode() !== 200) return { error: 'AI ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 300) };
+    var j = JSON.parse(r.getContentText());
+    return { text: (j.content || []).filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('').trim() };
+  }
+  r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { 'x-goog-api-key': key },
+    payload: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: msgs.map(function (m) { return { role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }; }),
+      generationConfig: { maxOutputTokens: 700, temperature: 0.4 } }) });
+  if (r.getResponseCode() !== 200) return { error: 'Gemini ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 300) };
+  var g = JSON.parse(r.getContentText()), c = (g.candidates || [])[0] || {};
+  return { text: ((c.content || {}).parts || []).map(function (p) { return p.text || ''; }).join('').trim() };
+}
+/** Kurs bilimlari asosida javob. Ishonchi komil bo'lmasa — AI_ESC qaytaradi (savol adminga ketadi). Xatoda — null. */
 function aiAnswer(c, u, text) {
-  var p = PropertiesService.getScriptProperties(), key = p.getProperty('AI_KEY'), model = p.getProperty('AI_MODEL') || 'claude-haiku-5-5';
   var know = ['KURS: ' + c.title, c.desc ? 'TAVSIF: ' + c.desc : '', c.aiInfo ? "QO'SHIMCHA BILIM (ustoz yozgan):\n" + c.aiInfo : '',
     'DARSLAR:\n' + c.lessons.map(function (l, i) { return (i + 1) + '. ' + l.title + (l.module ? ' [' + l.module + ']' : '') + (l.desc ? ' — ' + l.desc : ''); }).join('\n')].filter(String).join('\n\n').slice(0, 60000);
-  var hist = rows('Chat').filter(function (m) { return m.courseId === c.id && m.userId === u.id; }).slice(-9, -1);
+  var hist = u ? rows('Chat').filter(function (m) { return m.courseId === c.id && m.userId === u.id; }).slice(-9, -1) : [];
   var msgs = [];
   hist.forEach(function (m) { var role = m.from === 'user' ? 'user' : 'assistant'; if (msgs.length && msgs[msgs.length - 1].role === role) msgs[msgs.length - 1].content += '\n' + m.text; else msgs.push({ role: role, content: m.text }); });
   while (msgs.length && msgs[0].role !== 'user') msgs.shift();
@@ -2787,12 +2812,10 @@ function aiAnswer(c, u, text) {
     "Faqat quyidagi kurs bo'yicha savollarga o'zbek tilida (o'quvchi rus tilida yozsa — rus tilida), qisqa, sodda va mehribon javob ber. " +
     "Javobni o'zing yechib bermasdan, tushuntirib yo'l ko'rsat. Kursga aloqasi bo'lmagan, shaxsiy, to'lov/obuna, texnik nosozlik yoki ishonching komil bo'lmagan savol bo'lsa, " +
     "faqat " + AI_ESC + " deb yoz — savol ustozga yuboriladi.\n\n" + know;
-  var r = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-    headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' }, payload: JSON.stringify({ model: model, max_tokens: 700, system: sys, messages: msgs }) });
-  if (r.getResponseCode() !== 200) { console.error('AI ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 300)); return null; }
-  var j = JSON.parse(r.getContentText()), out = (j.content || []).filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('').trim();
-  if (!out || out.indexOf(AI_ESC) >= 0) return AI_ESC;
-  return out;
+  var r = aiCall(sys, msgs);
+  if (r.error) { console.error(r.error); return null; }
+  if (!r.text || r.text.indexOf(AI_ESC) >= 0) return AI_ESC;
+  return r.text;
 }
 function aChats() {
   var th = {}, cs = {};
@@ -2820,24 +2843,39 @@ function aChatSend(req) {
   tgNotify(u, '💬 <b>Ustozdan javob</b> (' + tgEsc(c.title) + ')\n\n' + tgEsc(text), siteBtn('Chatni ochish', 'kabinet.html#kurs/' + c.id));
   return { ok: true, message: chatView(m) };
 }
-function aAi() { var p = PropertiesService.getScriptProperties(); return { ok: true, on: aiOn(), model: p.getProperty('AI_MODEL') || 'claude-haiku-5-5' }; }
+function aAi() { var k = PropertiesService.getScriptProperties().getProperty('AI_KEY'); return { ok: true, on: !!k, provider: k ? (aiProvider(k) === 'anthropic' ? 'Claude' : 'Gemini') : '', model: k ? aiModel() : '' }; }
 function aAiSet(req) {
   var p = PropertiesService.getScriptProperties();
-  if (req.off) { p.deleteProperty('AI_KEY'); return { ok: true, on: false }; }
-  var k = clip(req.key, 300);
-  if (!/^sk-ant-[\w-]{20,}$/.test(k)) fail("Kalit noto'g'ri ko'rinishda (sk-ant- bilan boshlanadi).");
+  if (req.off) { p.deleteProperty('AI_KEY'); p.deleteProperty('AI_MODEL'); return { ok: true, on: false }; }
+  var k = String(req.key || '').replace(/\s+/g, '');
+  if (!/^sk-ant-[\w-]{20,}$/.test(k) && !/^(AQ\.|AIza)[\w.-]{20,}$/.test(k)) fail("Kalit noto'g'ri ko'rinishda. Gemini kaliti AQ. yoki AIza bilan, Claude kaliti sk-ant- bilan boshlanadi.");
+  var old = p.getProperty('AI_KEY'), oldM = p.getProperty('AI_MODEL');
   p.setProperty('AI_KEY', k);
-  if (req.model) p.setProperty('AI_MODEL', clip(req.model, 60));
-  return { ok: true, on: true };
+  if (req.model) p.setProperty('AI_MODEL', clip(req.model, 60)); else p.deleteProperty('AI_MODEL');
+  // kalit ishlashini darhol sinab ko'ramiz
+  var t = aiCall("Qisqa javob ber.", [{ role: 'user', content: "Salom! Bitta so'z bilan javob ber: ishlayapsanmi?" }]);
+  if (t.error) {
+    if (old) p.setProperty('AI_KEY', old); else p.deleteProperty('AI_KEY');
+    if (oldM) p.setProperty('AI_MODEL', oldM); else p.deleteProperty('AI_MODEL');
+    fail('Kalit ishlamadi — ' + clip(t.error, 220));
+  }
+  return { ok: true, on: true, provider: aiProvider(k) === 'anthropic' ? 'Claude' : 'Gemini', model: aiModel(), reply: clip(t.text, 200) };
+}
+/** Admin: AI ga sinov savoli (kurs bilimlari bilan) */
+function aAiTest(req) {
+  if (!aiOn()) fail('AI yordamchi ulanmagan.');
+  var c = chatCourse(req.courseId || (catalog().courses[0] || {}).id), q = clip(req.text, 500) || "Bu kursda nimalarni o'rganaman?";
+  var a = aiAnswer(c, null, q);
+  return { ok: true, course: c.title, question: q, answer: a === null ? "Xato: AI javob bermadi (kalit yoki limitni tekshiring)." : a === AI_ESC ? "AI bu savolni ustozga yuboradi (javobini bilmaydi)." : a };
 }
 /** Jadval menyusi: AI kalitini kiritish */
 function connectAi() {
   var ui = SpreadsheetApp.getUi();
-  var k = ui.prompt('AI yordamchi', "Anthropic API kalitini kiriting (sk-ant- bilan boshlanadi). O'chirish uchun bo'sh qoldiring:", ui.ButtonSet.OK_CANCEL);
+  var k = ui.prompt('AI yordamchi', "Gemini (AQ./AIza…) yoki Claude (sk-ant-…) API kalitini kiriting. O'chirish uchun bo'sh qoldiring:", ui.ButtonSet.OK_CANCEL);
   if (k.getSelectedButton() !== ui.Button.OK) return;
   var v = k.getResponseText().trim(), p = PropertiesService.getScriptProperties();
   if (!v) { p.deleteProperty('AI_KEY'); ui.alert("AI yordamchi o'chirildi. Savollar faqat adminga keladi."); return; }
-  try { aAiSet({ key: v }); ui.alert('Tayyor! AI yordamchi ulandi.'); } catch (e) { ui.alert(e.userMessage || e.message); }
+  try { var r = aAiSet({ key: v }); ui.alert('Tayyor! AI yordamchi ulandi (' + r.provider + ', ' + r.model + ').'); } catch (e) { ui.alert(e.userMessage || e.message); }
 }
 
 // ======================= SERTIFIKATLAR VA YAKUNIY IMTIHON =======================
