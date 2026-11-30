@@ -518,7 +518,7 @@
   }
   function askProfile() {
     const bc = set().birthday_coins || 50;
-    const m = modal(`<form id="pfAsk"><div class="k-mh"><div style="display:flex;gap:14px;align-items:center"><img src="assets/img/cat-happy.webp" alt="" style="width:64px"><div><h2>Ma'lumotlaringizni to'ldiring</h2><p class="muted" style="margin:4px 0 0">Tug'ilgan kuningizda ${coin(bc)} sovg'a qilamiz!</p></div></div></div>
+    const m = modal(`<form id="pfAsk"><div class="k-mh"><div style="display:flex;gap:14px;align-items:center"><img src="assets/img/kiber/happy.webp" alt="" style="width:64px"><div><h2>Ma'lumotlaringizni to'ldiring</h2><p class="muted" style="margin:4px 0 0">Tug'ilgan kuningizda ${coin(bc)} sovg'a qilamiz!</p></div></div></div>
         <div class="k-form" style="grid-template-columns:1fr 1fr;margin-top:12px">${placeFields(ME)}</div>
         <p class="err" hidden style="margin-top:12px"></p>
         <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px"><button type="button" class="k-btn gr sm" data-later>Keyinroq</button><button class="k-btn bl sm" type="submit">Saqlash</button></div></form>`);
@@ -548,7 +548,7 @@
     window.scrollTo(0, 0);
     try { await fn(id); } catch (e) {
       if (authFail(e)) return;
-      view.innerHTML = `<div class="k-card k-empty"><img src="assets/img/cat-sad.webp" alt=""><b>${esc(e.message)}</b><button class="k-btn bl sm" onclick="location.reload()">Qayta urinish</button></div>`;
+      view.innerHTML = `<div class="k-card k-empty"><img src="assets/img/kiber/sad.webp" alt=""><b>${esc(e.message)}</b><button class="k-btn bl sm" onclick="location.reload()">Qayta urinish</button></div>`;
     }
     view.focus({ preventScroll: true });
   }
@@ -575,7 +575,7 @@
       <div class="k-cgrid" id="cgrid"></div>`;
     const draw = () => {
       const q = Q.trim().toLowerCase(), list = c.courses.filter(co => !q || (co.title + ' ' + (co.teacher || '') + ' ' + co.lessons.map(l => l.title).join(' ')).toLowerCase().includes(q));
-      $('#cgrid').innerHTML = list.map(co => courseCard(co, c.active)).join('') || `<div class="k-card k-empty" style="grid-column:1/-1"><img src="assets/img/cat-empty.webp" alt=""><b>${q ? 'Hech narsa topilmadi' : "Kurslar hali qo'shilmagan"}</b>${q ? "<span>Boshqa so'z bilan qidirib ko'ring.</span>" : ''}</div>`;
+      $('#cgrid').innerHTML = list.map(co => courseCard(co, c.active)).join('') || `<div class="k-card k-empty" style="grid-column:1/-1"><img src="assets/img/kiber/empty.webp" alt=""><b>${q ? 'Hech narsa topilmadi' : "Kurslar hali qo'shilmagan"}</b>${q ? "<span>Boshqa so'z bilan qidirib ko'ring.</span>" : ''}</div>`;
     };
     $('#cq').oninput = e => { Q = e.target.value; draw(); };
     draw();
@@ -669,7 +669,7 @@
         const m = modal(`<div class="kx-end"><h2>Video dars yakunlandi</h2><p>Dars videosi yakunlandi. Endi testga o'tib, o'rganganlaringizni tekshiring!</p><div class="acts"><button class="k-btn ln sm" data-close>Keyinroq</button><button class="k-btn bl sm" id="goT">Testga o'tish</button></div></div>`);
         m.el.querySelector('#goT').onclick = () => { m.close(); goTest(); };
       } else {
-        markDone().then(() => { const m = modal(`<div class="kx-end"><img src="assets/img/cat-happy.webp" alt="" style="width:120px"><h2>Dars yakunlandi!</h2><p>Barakalla! Keyingi darsga o'tishingiz mumkin.</p><div class="acts"><button class="k-btn ln sm" data-close>Yopish</button>${nextBtn().replace('<a ', '<a data-close ')}</div></div>`); m.el.querySelectorAll('a[data-close]').forEach(a => a.addEventListener('click', () => m.close())); });
+        markDone().then(() => { const m = modal(`<div class="kx-end"><img src="assets/img/kiber/happy.webp" alt="" style="width:120px"><h2>Dars yakunlandi!</h2><p>Barakalla! Keyingi darsga o'tishingiz mumkin.</p><div class="acts"><button class="k-btn ln sm" data-close>Yopish</button>${nextBtn().replace('<a ', '<a data-close ')}</div></div>`); m.el.querySelectorAll('a[data-close]').forEach(a => a.addEventListener('click', () => m.close())); });
       }
     }
     let TAB = 'info';
@@ -720,7 +720,7 @@
         busy(e.currentTarget, async () => {
           const c = await o.check(i, pick); pick = c.chosen;
           main.querySelectorAll('.kx-opt').forEach(x => { const j = Number(x.dataset.j); x.disabled = true; if (j === c.answer) x.classList.add('good'); else if (j === c.chosen) x.classList.add('bad'); });
-          const m = modal(`<div class="kx-end"><h2>${c.correct ? "To'g'ri javob" : "Noto'g'ri javob"}</h2><img src="assets/img/${c.correct ? 'cat-happy' : 'cat-sad'}.webp" alt="" style="width:170px"><p>${c.correct ? 'Shu ruhda davom eting!' : "Xato qildingiz, lekin bu — o'rganishingizning bir qismi. Davom eting!"}</p>
+          const m = modal(`<div class="kx-end"><h2>${c.correct ? "To'g'ri javob" : "Noto'g'ri javob"}</h2><img src="assets/img/${c.correct ? 'kiber/happy' : 'kiber/sad'}.webp" alt="" style="width:170px"><p>${c.correct ? 'Shu ruhda davom eting!' : "Xato qildingiz, lekin bu — o'rganishingizning bir qismi. Davom eting!"}</p>
             <div class="acts"><button class="k-btn ln sm" data-close>Bekor qilish</button><button class="k-btn bl sm" id="qN">${i + 1 < n ? 'Keyingi savol' : 'Natijani ko\'rish'}</button></div></div>`);
           m.el.querySelector('#qN').onclick = () => { m.close(); next(); };
           $('#qOk').textContent = i + 1 < n ? 'Keyingi savol' : "Natijani ko'rish"; $('#qOk').disabled = false; $('#qOk').onclick = next;
@@ -737,7 +737,7 @@
     drop('courses', 'coins', 'leaders', 'me'); setCoins(res.coins);
     L.attempts = (L.attempts || 0) + 1; L.watched = true; L.best = Math.max(L.best || 0, res.correct);
     const good = res.correct / res.total >= .6;
-    const m = modal(`<div class="kx-end"><img src="assets/img/${good ? 'cat-happy' : 'cat-sad'}.webp" alt="" style="width:150px"><h2>${res.correct}/${res.total} to'g'ri</h2>
+    const m = modal(`<div class="kx-end"><img src="assets/img/${good ? 'kiber/happy' : 'kiber/sad'}.webp" alt="" style="width:150px"><h2>${res.correct}/${res.total} to'g'ri</h2>
       ${res.earned ? `<p style="font-size:22px;margin:0"><span class="k-coin">+${sum(res.earned)} coin</span></p>` : `<p>${res.first ? "Bu safar coin yo'q — keyingi darsda omad!" : 'Qayta urinishda coin berilmaydi.'}</p>`}
       <div class="acts"><button class="k-btn ln sm" data-close>Qayta ko'rish</button>${r.next ? `<a class="k-btn bl sm" href="#dars/${esc(r.next)}" data-go>Keyingi dars</a>` : `<a class="k-btn bl sm" href="#kurs/${esc(r.course.id)}" data-go>Kursga qaytish</a>`}</div></div>`, { onClose: back });
     m.el.querySelectorAll('[data-go]').forEach(a => a.addEventListener('click', () => { m.close(); }));
@@ -760,7 +760,7 @@
     const done = res => {
       drop('courses');
       if (res.cert) r.cert = res.cert;
-      const m = modal(`<div class="kx-end"><img src="assets/img/${res.passed ? 'cat-happy' : 'cat-sad'}.webp" alt="" style="width:150px"><h2>${res.passed ? 'Tabriklaymiz! 🎓' : "Bu safar o'tmadi"}</h2>
+      const m = modal(`<div class="kx-end"><img src="assets/img/${res.passed ? 'kiber/happy' : 'kiber/sad'}.webp" alt="" style="width:150px"><h2>${res.passed ? 'Tabriklaymiz! 🎓' : "Bu safar o'tmadi"}</h2>
         <p>${res.total ? `Natija: <b>${res.correct}/${res.total}</b> (${res.percent}%). O'tish bali — ${res.pass}%.` : ''} ${res.passed ? 'Sertifikatingiz tayyor!' : "Darslarni takrorlab, yana urinib ko'ring."}</p>
         <div class="acts"><button class="k-btn ln sm" data-close>Yopish</button>${res.passed ? '<a class="k-btn bl sm" href="#profil/sertifikat" data-go>Sertifikatni ko\'rish</a>' : '<button class="k-btn bl sm" data-again>Qayta topshirish</button>'}</div></div>`, { onClose: intro });
       m.el.querySelectorAll('[data-go]').forEach(a => a.addEventListener('click', () => m.close()));
@@ -863,11 +863,11 @@
     if (st === 'paid') {
       drop('plans', 'payments', 'courses', 'me');
       if (res.user) { ME = res.user; renderMe(); }
-      box.innerHTML = `<img src="assets/img/cat-happy.webp" alt=""><h2>To'lov qabul qilindi! 🎉</h2><p class="muted">${esc(res.payment.plan)} obunasi faollashdi. Barcha kurslar ochiq.</p><a class="k-btn bl sm" href="#kurslar" data-close>Darslarni boshlash</a>`;
+      box.innerHTML = `<img src="assets/img/kiber/happy.webp" alt=""><h2>To'lov qabul qilindi! 🎉</h2><p class="muted">${esc(res.payment.plan)} obunasi faollashdi. Barcha kurslar ochiq.</p><a class="k-btn bl sm" href="#kurslar" data-close>Darslarni boshlash</a>`;
     } else if (st === 'cancelled') {
-      box.innerHTML = `<img src="assets/img/cat-sad.webp" alt=""><h2>To'lov amalga oshmadi</h2><p class="muted">Chek bekor qilingan yoki muddati o'tgan. Tarifni qayta tanlab, yana urinib ko'ring.</p><button class="k-btn bl sm" data-close>Yaxshi</button>`;
+      box.innerHTML = `<img src="assets/img/kiber/sad.webp" alt=""><h2>To'lov amalga oshmadi</h2><p class="muted">Chek bekor qilingan yoki muddati o'tgan. Tarifni qayta tanlab, yana urinib ko'ring.</p><button class="k-btn bl sm" data-close>Yaxshi</button>`;
     } else {
-      box.innerHTML = `<img src="assets/img/cat-empty.webp" alt=""><h2>To'lov hali tushmadi</h2><p class="muted">Agar pulni to'lagan bo'lsangiz, xavotir olmang — tizim uni bir necha daqiqada o'zi tekshirib, obunani ochadi${ME && ME.tg ? ' va Telegram botga xabar keladi' : ''}.</p><button class="k-btn bl sm" data-close>Yaxshi</button>`;
+      box.innerHTML = `<img src="assets/img/kiber/empty.webp" alt=""><h2>To'lov hali tushmadi</h2><p class="muted">Agar pulni to'lagan bo'lsangiz, xavotir olmang — tizim uni bir necha daqiqada o'zi tekshirib, obunani ochadi${ME && ME.tg ? ' va Telegram botga xabar keladi' : ''}.</p><button class="k-btn bl sm" data-close>Yaxshi</button>`;
     }
     box.querySelectorAll('[data-close]').forEach(b => b.onclick = () => m.close());
   }
@@ -930,7 +930,7 @@
           const res = await call('pay.create', { planId: p.id, provider: 'test' });
           await call('pay.receipt', { id: res.payment.id, image: img }); drop('payments');
           m.close();
-          modal(`<div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px"><img src="assets/img/cat-happy.webp" alt="" style="width:140px"><h2>Rahmat! Chek qabul qilindi</h2><p class="muted">Admin to'lovni tekshirib tasdiqlagach, Premium darhol ochiladi${ME && ME.tg ? ' va Telegram botga xabar keladi' : ''}.</p><button class="k-btn bl sm" data-close>Yaxshi</button></div>`);
+          modal(`<div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px"><img src="assets/img/kiber/happy.webp" alt="" style="width:140px"><h2>Rahmat! Chek qabul qilindi</h2><p class="muted">Admin to'lovni tekshirib tasdiqlagach, Premium darhol ochiladi${ME && ME.tg ? ' va Telegram botga xabar keladi' : ''}.</p><button class="k-btn bl sm" data-close>Yaxshi</button></div>`);
         }).catch(err => toast(err.message, 'error'));
       };
     };
@@ -951,7 +951,7 @@
       const q = SQ.trim().toLowerCase(), list = s.products.filter(p => (p.category || 'sovga') === TAB && (!q || (p.name + ' ' + p.desc).toLowerCase().includes(q)));
       $('#pgrid').innerHTML = list.map(p => `<article class="k-prod"><a class="img" href="#mahsulot/${esc(p.id)}" aria-label="${esc(p.name)}">${safeUrl(p.image) ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy">` : ms('redeem', 1)}<span class="stock">${p.stock > 0 ? p.stock + ' dona qoldi' : 'Tugagan'}</span></a>
           <h3><a href="#mahsulot/${esc(p.id)}" style="color:inherit">${esc(p.name)}</a></h3><p>${esc(p.desc)}</p><div class="row3">${coin(p.price)}<button class="k-btn bl" data-buy="${esc(p.id)}" ${p.stock < 1 ? 'disabled' : ''}>Xarid qilish</button></div></article>`).join('')
-        || `<div class="k-card k-empty" style="grid-column:1/-1"><img src="assets/img/cat-empty.webp" alt=""><b>${q ? 'Hech narsa topilmadi' : 'Tez orada'}</b><span>${q ? "Boshqa so'z bilan qidirib ko'ring." : "Bu bo'limga mahsulotlar tez orada qo'shiladi."}</span></div>`;
+        || `<div class="k-card k-empty" style="grid-column:1/-1"><img src="assets/img/kiber/empty.webp" alt=""><b>${q ? 'Hech narsa topilmadi' : 'Tez orada'}</b><span>${q ? "Boshqa so'z bilan qidirib ko'ring." : "Bu bo'limga mahsulotlar tez orada qo'shiladi."}</span></div>`;
       view.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => buy(s, s.products.find(x => x.id === b.dataset.buy)));
     };
     view.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { TAB = b.dataset.t; view.querySelectorAll('[data-t]').forEach(x => x.setAttribute('aria-selected', x === b)); draw(); });
@@ -1104,7 +1104,7 @@
     const pending = c.courses.filter(x => x.lessons.length && !(x.cert && x.cert.num));
     box.innerHTML = `<h1 class="k-h1" style="margin-bottom:18px">Sertifikatlarim</h1>
       ${r.certs.length ? `<div class="kx-certs">${r.certs.map(x => `<button type="button" class="kx-cc" data-n="${esc(x.num)}"><span class="pv"><canvas aria-hidden="true"></canvas></span><b>${esc(x.course)}</b></button>`).join('')}</div>`
-        : `<div class="k-card k-empty"><img src="assets/img/cat-empty.webp" alt=""><b>Hozircha sertifikat yo'q</b><span>Kursni tugatib, yakuniy imtihondan o'tsangiz — sertifikat shu yerda avtomatik paydo bo'ladi.</span></div>`}
+        : `<div class="k-card k-empty"><img src="assets/img/kiber/empty.webp" alt=""><b>Hozircha sertifikat yo'q</b><span>Kursni tugatib, yakuniy imtihondan o'tsangiz — sertifikat shu yerda avtomatik paydo bo'ladi.</span></div>`}
       ${pending.length ? `<h2 style="font-size:18px;margin:26px 0 12px">Kurslar bo'yicha holat</h2><div class="k-card" style="padding:4px 18px">${pending.map(x => { const ct = x.cert || {}, need = ct.need || x.lessons.length;
         return `<div class="k-row"><div><b>${esc(x.title)}</b><div class="muted" style="font-size:13px">${ct.ready ? 'Yakuniy imtihon ochiq' : `${Math.min(x.watched, need)}/${need} dars tugatildi`}</div></div>${ct.ready ? `<a class="k-btn or sm" href="#imtihon/${esc(x.id)}">Imtihon</a>` : `<a class="k-btn ln sm" href="#kurs/${esc(x.id)}">Davom ettirish</a>`}</div>`; }).join('')}</div>` : ''}`;
     const teacher = id => { const co = c.courses.find(x => x.id === id); return co && co.teacher; };
@@ -1177,7 +1177,7 @@
     box.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { f.amount.value = Number(b.dataset.v).toLocaleString('en-US').replace(/,/g, ' '); });
     // TezCheck sahifasidan qaytganda — natijani tekshiramiz
     if (back) call('donate.check', { id: back }).then(r => { history.replaceState(null, '', '#profil/donat');
-      r.status === 'tasdiq' ? modal(`<div class="kx-end"><img src="assets/img/cat-happy.webp" alt="" style="width:140px"><h2>Rahmat! 💙</h2><p>${fmt(r.amount)} donatingiz qabul qilindi. Bu bizga yangi darslar tayyorlashga yordam beradi!</p><div class="acts"><button class="k-btn bl sm" data-close>Yaxshi</button></div></div>`)
+      r.status === 'tasdiq' ? modal(`<div class="kx-end"><img src="assets/img/kiber/happy.webp" alt="" style="width:140px"><h2>Rahmat! 💙</h2><p>${fmt(r.amount)} donatingiz qabul qilindi. Bu bizga yangi darslar tayyorlashga yordam beradi!</p><div class="acts"><button class="k-btn bl sm" data-close>Yaxshi</button></div></div>`)
         : toast(r.status === 'bekor' ? "To'lov bekor qilindi" : "To'lov hali tushmadi — tushishi bilan qabul qilinadi", r.status === 'bekor' ? 'error' : ''); }).catch(() => {});
     if (online) {
       f.onsubmit = e => { e.preventDefault(); const amount = Number(f.amount.value.replace(/\D/g, ''));
@@ -1296,6 +1296,7 @@
   VX.publicData().then(d => { PUB = d; }).catch(() => {});
 })();
 </script>
+<script src="assets/js/kiber.js" defer></script>
 <script src="assets/js/vector-i18n.js"></script>
 <script src="assets/js/vector-i18n-dict.js"></script>
 </body>
