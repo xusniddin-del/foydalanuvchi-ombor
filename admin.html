@@ -187,6 +187,7 @@
 <body>
 <div id="root"></div>
 <script src="assets/js/config.js"></script>
+<script src="assets/js/alifbo.js"></script>
 <script src="assets/js/api.js"></script>
 <script>
 (function () {
@@ -886,7 +887,7 @@
   /** Qo'lda SMS: o'quvchiga (u bo'lsa) yoki istalgan raqamga */
   function smsModal(u) {
     const m = modal(`<h2>SMS yuborish</h2><p class="muted">Telefoningizdagi SIM kartadan ketadi. Boshiga «Vector» o'zi qo'shiladi.</p>
-      <form class="stack" id="smf" style="margin-top:12px">
+      <form class="stack" id="smf" style="margin-top:12px" data-noalif>
         ${u ? `<div class="card pad" style="padding:12px 14px"><b>${esc(u.name)}</b> · +998 ${esc(u.phone)}</div>` : `<label class="field"><span>Telefon raqam</span><input class="input" name="phone" inputmode="tel" placeholder="+998 90 123 45 67" required></label>`}
         <label class="field"><span>Matn</span><textarea class="textarea" name="text" rows="5" maxlength="600" required placeholder="Masalan: Ertaga dars soat 15:00 da boshlanadi."></textarea></label>
         <p class="hint" id="smc" style="margin:0"></p>
@@ -1034,6 +1035,10 @@
 
   VX.adminToken() ? shell() : loginScreen();
 })();
+</script>
+<script>
+  // Yangi o'zbek alifbosi: admin yozgan matnlar avtomatik Ö, Ğ, Ş, Ç ga o'giriladi (SMS sahifasidan tashqari — u yerda xabar narxi oshmasin)
+  VXAlif.attach(document);
 </script>
 </body>
 </html>

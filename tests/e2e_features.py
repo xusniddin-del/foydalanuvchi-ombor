@@ -101,12 +101,16 @@ with sync_playwright() as p:
         if name == "chat":
             pg.click(".chat-th"); pg.wait_for_timeout(1000)
             pg.fill("#chIn textarea", "Topshiriqda faylni papkaga saqlash kerak"); pg.click("#chIn .btn-primary"); pg.wait_for_timeout(1000)
-            check("admin replies in chat", "papkaga saqlash" in pg.locator(".chat-msgs").inner_text())
+            check("admin replies in chat (new alphabet)", "papkaga saqlaş" in pg.locator(".chat-msgs").inner_text())
         pg.screenshot(path=f"{OUT}/09-admin-{name}.png")
     pg.goto(BASE + "/admin.html#kurslar"); pg.wait_for_timeout(1200)
     pg.locator("[data-ec]").first.click(); pg.wait_for_timeout(500)
     check("admin course modal: exam editor with 15 questions", "(15 ta)" in pg.locator("#exN").inner_text() and pg.locator("#exs .qed").count() == 15)
     pg.screenshot(path=f"{OUT}/10-admin-kurs.png")
+    t = pg.locator("#cf [name=title]"); t.fill(""); t.click(); pg.keyboard.type("Shukrat o'qituvchi choy "); pg.wait_for_timeout(100)
+    check("new alphabet: converts on space", t.input_value() == "Şukrat öqituvçi çoy ")
+    t.fill("Photoshop va Excel tog'"); pg.locator("#cf [name=desc]").click(); pg.wait_for_timeout(100)
+    check("new alphabet: converts on blur, keeps English words", t.input_value() == "Photoshop va Excel toğ")
     print("JS errors:", errors[:5])
     b.close()
 
