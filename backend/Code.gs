@@ -756,6 +756,8 @@ function apiCourses(req, u) {
     var lessons = c.lessons.map(function (l, i) {
       var p = pm[l.id] || {}, done = p.watched === '1';
       var item = { id: l.id, title: l.title, duration: l.duration, module: l.module, hasQuiz: l.quiz.length > 0, quizSize: l.quiz.length, watched: done, best: num(p.best), attempts: num(p.attempts), locked: !active || !prevDone };
+      // har bir darsning o'z YouTube muqovasi — faqat ochiq darslarda (yopiq darsning video manzili oshkor bo'lmasin)
+      var yid = !item.locked && youtubeId(l.youtube); if (yid) item.thumb = 'https://i.ytimg.com/vi/' + yid + '/mqdefault.jpg';
       prevDone = done;
       return item;
     });

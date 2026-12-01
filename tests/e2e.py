@@ -9,7 +9,7 @@ res, errors = [], []
 FAKE_YT = """window.YT={Player:function(el,o){var f=document.createElement('iframe');f.src='about:blank';f.dataset.vid=o.videoId;el.replaceWith(f);var st=-1,t=0,self=this,ev=o.events||{};
 function set(s){st=s;ev.onStateChange&&ev.onStateChange({data:s});}window.__yt={end:function(){t=600;set(0)},seek:function(x){t=x}};
 this.getPlayerState=function(){return st};this.playVideo=function(){set(1)};this.pauseVideo=function(){set(2)};this.seekTo=function(x){t=x};
-this.getDuration=function(){return 600};this.getPlaybackRate=function(){return 1};this.getCurrentTime=function(){return t};this.setPlaybackRate=function(){};this.isMuted=function(){return false};this.mute=function(){};this.unMute=function(){};this.destroy=function(){f.remove()};
+this.getDuration=function(){return 600};this.getPlaybackRate=function(){return 1};this.setVolume=function(v){window.__vol=v};this.getCurrentTime=function(){return t};this.setPlaybackRate=function(){};this.isMuted=function(){return false};this.mute=function(){};this.unMute=function(){};this.destroy=function(){f.remove()};
 setTimeout(function(){ev.onReady&&ev.onReady({target:self})},50);}};setTimeout(function(){window.onYouTubeIframeAPIReady&&onYouTubeIframeAPIReady()},10);"""
 def fake_yt(route): route.fulfill(status=200, content_type="text/javascript", body=FAKE_YT)
 def check(n, c): res.append((n, bool(c))); print(("PASS " if c else "FAIL ") + n)
@@ -142,10 +142,14 @@ with sync_playwright() as p:
     pg.locator("a.kx-ls").first.click(); pg.wait_for_timeout(1200)
     check("lesson: own player, no YouTube iframe before play", pg.locator(".k-video .vp").count() == 1 and pg.locator(".k-video iframe").count() == 0)
     check("lesson: no speed button", pg.locator(".vp-sp").count() == 0)
+    check("lesson: sidebar shows each lesson's own YouTube cover (open lessons only)", pg.locator("a.kx-ls img[src*='i.ytimg.com']").count() >= 1 and pg.locator(".kx-ls.lock img[src*='i.ytimg.com']").count() == 0)
     check("lesson: watermark has name + phone", "Ali Valiyev" in pg.locator(".vp-wm").inner_text() and "+998" in pg.locator(".vp-wm").inner_text())
     pg.click(".vp-ov"); pg.wait_for_timeout(1500)
     pg.evaluate("document.querySelector('.vp-fr iframe').style.background='linear-gradient(135deg,#1e63f0,#0b1430)'"); pg.mouse.move(600,500); pg.screenshot(path=f"{OUT}/08a-ijro.png")
     check("lesson: plays inside cropped frame, YouTube UI not clickable", pg.locator(".vp-fr iframe").count() == 1 and pg.locator(".vp-ov").is_hidden() and pg.evaluate("getComputedStyle(document.querySelector('.vp-fr')).pointerEvents") == "none")
+    check("player: volume slider", pg.locator(".vp-vr").count() == 1)
+    pg.locator(".vp-vr").evaluate("e=>{e.value=40;e.dispatchEvent(new Event('input'))}"); pg.wait_for_timeout(100)
+    check("player: volume set to 40 and remembered", pg.evaluate("window.__vol") == 40 and pg.evaluate("localStorage.getItem('vp_vol')") == "40")
     pg.evaluate("window.__yt.seek(300)"); pg.wait_for_timeout(600)
     check("lesson: skipping forward is pulled back", pg.evaluate("document.querySelector('.vp-t').textContent").startswith("0:0"))
     pg.evaluate("document.querySelector('.vp-wm').remove()"); pg.wait_for_timeout(200)
