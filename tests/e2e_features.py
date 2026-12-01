@@ -11,6 +11,7 @@ def check(n, c): res.append((n, bool(c))); print(("PASS " if c else "FAIL ") + n
 with sync_playwright() as p:
     b = p.chromium.launch()
     ctx = b.new_context(viewport={"width": 1366, "height": 860}, accept_downloads=True)
+    ctx.add_init_script("try{localStorage.getItem('vector_lang')||localStorage.setItem('vector_lang','uzl')}catch(e){}")  # testlar eski yozuvdagi matnlar bilan
     ctx.route(re.compile(r"https://(fonts\.googleapis|fonts\.gstatic|www\.youtube-nocookie|i\.ytimg|www\.youtube).*"), lambda r: r.abort())
     pg = ctx.new_page()
     pg.on("pageerror", lambda e: errors.append(str(e)))

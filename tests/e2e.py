@@ -17,6 +17,7 @@ def check(n, c): res.append((n, bool(c))); print(("PASS " if c else "FAIL ") + n
 with sync_playwright() as p:
     b = p.chromium.launch()
     ctx = b.new_context(viewport={"width": 1366, "height": 860})
+    ctx.add_init_script("try{localStorage.getItem('vector_lang')||localStorage.setItem('vector_lang','uzl')}catch(e){}")  # testlar eski yozuvdagi matnlar bilan
     ctx.route(re.compile(r"https://(fonts\.googleapis|fonts\.gstatic|www\.youtube-nocookie|i\.ytimg).*"), lambda r: r.abort())
     ctx.route("https://www.youtube.com/iframe_api", fake_yt)
     for u in ["/kurslar.html", "/dokon.html", "/elchilar.html"]:
@@ -33,6 +34,9 @@ with sync_playwright() as p:
     pg.click("#toggle [data-p='12']"); pg.wait_for_timeout(500)
     check("landing: yearly toggle shows yearly prices", "708.000" in pg.locator("#planList").inner_text() and "828.000" in pg.locator("#planList").inner_text())
     check("landing: language switch mounted", pg.locator("[data-vector-lang]").count() >= 1)
+    pg.evaluate("vectorSetLang('uz')"); pg.wait_for_timeout(400)
+    check("new alphabet by default (Özbekça): Ro'yxatdan o'tish → Röyxatdan ötiş", "Röyxatdan ötiş" in pg.locator("header").inner_text() and pg.evaluate("[...document.querySelectorAll('.ms')].every(e=>!/[çşöğ]/.test(e.textContent))"))
+    pg.evaluate("vectorSetLang('uzl')"); pg.wait_for_timeout(400)
     pg.screenshot(path=f"{OUT}/01-landing.png", full_page=True)
 
     # ro'yxatdan o'tish
@@ -198,6 +202,7 @@ with sync_playwright() as p:
 
     # telefon ko'rinishi
     m = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True)
+    m.add_init_script("try{localStorage.getItem('vector_lang')||localStorage.setItem('vector_lang','uzl')}catch(e){}")  # testlar eski yozuvdagi matnlar bilan
     m.route(re.compile(r"https://(fonts\.googleapis|fonts\.gstatic|www\.youtube-nocookie).*"), lambda r: r.abort())
     mp = m.new_page()
     mp.goto(BASE + "/"); mp.wait_for_timeout(1200)
@@ -227,6 +232,7 @@ with sync_playwright() as p:
 
     # mobil ilova: promokod bilan Telegram orqali ro'yxatdan o'tish
     m2 = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True)
+    m2.add_init_script("try{localStorage.getItem('vector_lang')||localStorage.setItem('vector_lang','uzl')}catch(e){}")  # testlar eski yozuvdagi matnlar bilan
     m2.route(re.compile(r"https://(fonts\.googleapis|fonts\.gstatic|unpkg\.com|www\.youtube-nocookie).*"), lambda r: r.abort())
     ap = m2.new_page(); ap.on("pageerror", lambda e: errors.append("APP " + str(e)))
     ap.goto(BASE + "/app.html?ref=" + ref_code + "#royxat"); ap.wait_for_timeout(3600)
