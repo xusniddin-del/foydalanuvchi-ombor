@@ -59,7 +59,7 @@
   .k-cgrid { margin-top: 26px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 24px; }
   .k-course { background: var(--k-card); border-radius: 22px; padding: 10px 10px 14px; display: flex; flex-direction: column; gap: 10px; color: var(--k-ink); transition: transform .2s, box-shadow .2s; }
   .k-course:hover { transform: translateY(-4px); box-shadow: 0 18px 40px rgba(11,30,79,.12); color: var(--k-ink); }
-  .k-course .img { position: relative; aspect-ratio: 3/2; border-radius: 16px; overflow: hidden; background: #0A1B4A; }
+  .k-course .img { position: relative; aspect-ratio: 16/9; border-radius: 16px; overflow: hidden; background: #0A1B4A; }
   .k-course .img img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .k-course .lock { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border-radius: 50%; background: #fff; display: grid; place-items: center; color: var(--k-orange); box-shadow: 0 4px 12px rgba(0,0,0,.15); }
   .k-course .lock .ms { font-size: 20px; }
@@ -178,7 +178,7 @@
   .k-pgrid { margin-top: 26px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 255px), 1fr)); gap: 22px; }
   .k-prod { background: var(--k-card); border-radius: 22px; padding: 10px 10px 14px; display: flex; flex-direction: column; gap: 6px; }
   .k-prod .img { position: relative; aspect-ratio: 1; border-radius: 16px; background: #EEF4FF; display: grid; place-items: center; overflow: hidden; }
-  .k-prod .img img { width: 88%; height: 88%; object-fit: contain; mix-blend-mode: multiply; }
+  .k-prod .img img { width: 100%; height: 100%; object-fit: contain; }
   [data-theme="dark"] .k-prod .img { background: #fff; }
   .k-dev { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--k-line); }
   .k-dev:last-child { border-bottom: 0; }
@@ -187,7 +187,7 @@
   .k-dev small { display: block; color: var(--k-muted); font-size: 12.5px; line-height: 1.45; }
   .k-online { color: #12A150; font-weight: 700; font-size: 13px; }
   .k-lbl { margin: 0 0 4px; font-size: 13px; font-weight: 700; color: var(--k-blue); }
-  .k-prod .stock { position: absolute; top: 12px; left: 12px; background: #fff; color: #0F172A; font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 999px; }
+  .k-prod .stock { position: absolute; top: 12px; right: 12px; background: #fff; color: #0F172A; font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 999px; }
   .k-prod h3 { margin: 8px 6px 0; font-size: 18px; font-weight: 700; }
   .k-prod p { margin: 0 6px; color: var(--k-muted); font-size: 13.5px; line-height: 1.4; min-height: 38px; }
   .k-prod .row3 { margin: 8px 6px 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
