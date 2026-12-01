@@ -1,7 +1,8 @@
 // Vector: UZ / RU / EN tarjima dvigateli. Sahifadagi matnlarni lug'at (vector-i18n-dict.js) bo'yicha almashtiradi.
 (function () {
   if (window.__vectorI18n) return; window.__vectorI18n = true;
-  var KEY = 'vector_lang', LANGS = ['uz', 'ru', 'en'], LABEL = { uz: "O'zbekcha", ru: 'Русский', en: 'English' };
+  // uz — yangi o'zbek alifbosi (Ö, Ğ, Ş, Ç; O'RQ-1184), uzl — eski lotin yozuvi
+  var KEY = 'vector_lang', LANGS = ['uz', 'uzl', 'ru', 'en'], LABEL = { uz: 'Özbekça', uzl: "O'zbekcha (eski yozuv)", ru: 'Русский', en: 'English' }, CODE = { uz: 'UZ', uzl: 'UZ', ru: 'RU', en: 'EN' };
   var lang = 'uz'; try { lang = localStorage.getItem(KEY) || 'uz'; } catch (e) {}
   if (LANGS.indexOf(lang) < 0) lang = 'uz';
   var map = null, frag = null, TXT = new WeakMap(), ATT = new WeakMap(), ATTRS = ['placeholder', 'aria-label', 'alt', 'title'];
@@ -28,8 +29,11 @@
     keys.sort(function (a, b) { return b.length - a.length; });
     try { frag = new RegExp("(?<![\\p{L}'’])(" + keys.map(esc).join('|') + ")(?![\\p{L}'’])", 'gu'); } catch (e) { frag = null; }
   }
+  function alif(s) { return window.VXAlif ? window.VXAlif.convert(s) : s; }
   function tr(s) {
-    if (lang === 'uz' || !map) return s;
+    if (lang === 'uzl') return s;
+    if (lang === 'uz') return alif(s);
+    if (!map) return s;
     var i = lang === 'ru' ? 1 : 2, k = norm(s); if (!k) return s;
     var lead = s.match(/^\s*/)[0], trail = s.match(/\s*$/)[0], r = map.get(k);
     if (r) return lead + r[i] + trail;
@@ -39,8 +43,10 @@
     return lead + out + trail;
   }
   function skip(el) { for (; el && el.nodeType === 1; el = el.parentNode) { var t = el.tagName; if (t === 'SCRIPT' || t === 'STYLE' || t === 'TEXTAREA' || t === 'CODE' || el.hasAttribute('data-no-i18n')) return true; } return false; }
+  // ikonka shriftlari (Material Symbols: "schedule", "check"…) — so'z emas, o'girilmaydi
+  function icon(el) { var c = el.classList; return c && (c.contains('ms') || c.contains('material-symbols-rounded')) || /Material Symbols/.test(el.getAttribute && el.getAttribute('style') || ''); }
   function doText(n) {
-    if (!n.parentNode || skip(n.parentNode)) return;
+    if (!n.parentNode || skip(n.parentNode) || icon(n.parentNode)) return;
     var cur = n.nodeValue, st = TXT.get(n);
     if (!st || cur !== st.out) st = { src: cur };
     st.out = tr(st.src); TXT.set(n, st);
@@ -96,8 +102,8 @@
   function toggle(v) { menuOpen = v; if (sw) { sw.m.style.display = v ? 'flex' : 'none'; sw.b.setAttribute('aria-expanded', v ? 'true' : 'false'); } }
   function paintSwitch() {
     if (!sw) return;
-    sw.b.innerHTML = '<span aria-hidden="true" style="font-family:\'Material Symbols Rounded\';font-size:18px;color:#1E63F0">language</span>' + lang.toUpperCase();
-    Array.prototype.forEach.call(sw.m.children, function (o) { var on = o.dataset.l === lang; o.setAttribute('aria-checked', on ? 'true' : 'false'); o.style.background = on ? '#EAF2FF' : 'transparent'; o.style.color = on ? '#1E63F0' : '#0F172A'; o.innerHTML = '<span>' + LABEL[o.dataset.l] + '</span><span style="font-size:12px;color:#94A3B8">' + o.dataset.l.toUpperCase() + '</span>'; });
+    sw.b.innerHTML = '<span aria-hidden="true" style="font-family:\'Material Symbols Rounded\';font-size:18px;color:#1E63F0">language</span>' + CODE[lang];
+    Array.prototype.forEach.call(sw.m.children, function (o) { var on = o.dataset.l === lang; o.setAttribute('aria-checked', on ? 'true' : 'false'); o.style.background = on ? '#EAF2FF' : 'transparent'; o.style.color = on ? '#1E63F0' : '#0F172A'; o.innerHTML = '<span>' + LABEL[o.dataset.l] + '</span><span style="font-size:12px;color:#94A3B8">' + (o.dataset.l === 'uzl' ? "O'" : CODE[o.dataset.l]) + '</span>'; });
   }
   function mountSwitch() {
     var h = document.querySelector('header'); if (!h) return;
@@ -112,11 +118,13 @@
 
   function setLang(L) {
     lang = L; try { localStorage.setItem(KEY, L); } catch (e) {}
-    document.documentElement.lang = L === 'uz' ? 'uz' : L;
+    document.documentElement.lang = L === 'uzl' ? 'uz' : L;
     paintSwitch(); walk(document.body); doTitle();
     window.dispatchEvent(new CustomEvent('vector-lang', { detail: L }));
   }
-  window.vectorSetLang = setLang; window.vectorLang = function () { return lang; };
+  window.vectorSetLang = setLang;
+  window.vectorLang = function () { return lang === 'uzl' ? 'uz' : lang; };      // sahifalar uchun: ikkala o'zbekcha ham 'uz'
+  window.vectorScript = function () { return lang === 'uzl' ? 'old' : 'new'; };
 
   // Profil menyusidagi "Ilova tili" bandi til tanlash oynasini ochadi
   var RX = /^(Ilova tili|Язык приложения|App language)/;
@@ -125,7 +133,7 @@
     ov.style.cssText = 'position:fixed;inset:0;z-index:300;background:rgba(11,30,79,.55);display:grid;place-items:center;padding:16px';
     var box = document.createElement('div'); box.setAttribute('role', 'dialog');
     box.style.cssText = 'width:min(100%,360px);background:#fff;border-radius:22px;box-shadow:0 30px 60px rgba(11,30,79,.3);padding:20px;display:flex;flex-direction:column;gap:8px;font-family:Inter,Manrope,system-ui,sans-serif';
-    var T = { uz: 'Ilova tili', ru: 'Язык приложения', en: 'App language' };
+    var T = { uz: 'Ilova tili', uzl: 'Ilova tili', ru: 'Язык приложения', en: 'App language' };
     box.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px"><strong style="font-size:19px;color:#0F172A">' + T[lang] + '</strong><button type="button" data-x style="width:34px;height:34px;border:0;border-radius:10px;background:#F1F5FB;cursor:pointer;font-family:\'Material Symbols Rounded\';font-size:20px;color:#334155">close</button></div>';
     LANGS.forEach(function (L) {
       var on = L === lang, o = document.createElement('button'); o.type = 'button';
