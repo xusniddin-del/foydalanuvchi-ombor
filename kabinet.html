@@ -595,7 +595,7 @@
     co.lessons.forEach((l, i) => { const name = l.module || 'Darslar'; let g = groups.find(x => x.name === name); if (!g) groups.push(g = { name, list: [] }); g.list.push(Object.assign({ n: i + 1 }, l)); });
     const open = groups.findIndex(g => g.list.some(l => l.id === cur)), oi = open >= 0 ? open : 0;
     return `<nav class="kx-side" aria-label="Darslar">${groups.map((g, gi) => `<details class="kx-mod" ${gi === oi ? 'open' : ''}><summary>${g.name === 'Darslar' ? 'Darslar' : 'Modul: ' + esc(g.name)}${ms('expand_more')}</summary>
-      ${g.list.map(l => { const th = `<span class="th">${safeUrl(co.image) ? `<img src="${esc(co.image)}" alt="" loading="lazy">` : ''}${l.locked ? `<i>${ms('lock', 1)}</i>` : l.watched ? `<i class="ok">${ms('check')}</i>` : ''}</span><b>${esc(l.title || l.n + '-dars')}</b>`;
+      ${g.list.map(l => { const pic = safeUrl(l.thumb) || safeUrl(co.image), th = `<span class="th">${pic ? `<img src="${esc(pic)}" alt="" loading="lazy">` : ''}${l.locked ? `<i>${ms('lock', 1)}</i>` : l.watched ? `<i class="ok">${ms('check')}</i>` : ''}</span><b>${esc(l.title || l.n + '-dars')}</b>`;
         return l.locked ? `<div class="kx-ls lock" aria-disabled="true">${th}</div>` : `<a class="kx-ls ${l.id === cur ? 'cur' : ''} ${l.watched ? 'done' : ''}" href="#dars/${esc(l.id)}" ${l.id === cur ? 'aria-current="page"' : ''}>${th}</a>`; }).join('')}</details>`).join('')
       || '<div class="k-card k-pad muted">Bu kursda hali darslar yo\'q</div>'}</nav>`;
   }

@@ -27,6 +27,8 @@ t('course saved with exam + cert settings', r.ok);
 let cs = call({ action: 'courses', token: A }), co = cs.courses[0];
 t('courses: module + cert info, no answers leaked', co.lessons[0].module === "1.1-bo'lim" && co.cert.need === 1 && co.cert.examSize === 6 && !co.cert.ready && !JSON.stringify(cs).includes('"a":'));
 
+t('lesson covers: open lesson has its own YouTube thumbnail, locked ones do not', co.lessons[0].thumb === 'https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg' && co.lessons.slice(1).every(l => l.locked && !l.thumb));
+
 // --- o'tkazib yuborishga qarshi ---
 const lid = co.lessons[0].id;
 r = call({ action: 'lesson', token: A, id: lid });
