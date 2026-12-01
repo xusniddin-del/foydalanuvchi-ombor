@@ -187,7 +187,7 @@
   .hdots { display: flex; justify-content: center; gap: 6px; margin-top: 10px; }
   .hdots i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--a-blue); }
   .hdots i.on { background: var(--a-blue); }
-  .feat-c, .big { display: block; aspect-ratio: 2; border-radius: 18px; overflow: hidden; background: #0a1b4a; margin-top: 16px; color: #fff; }
+  .feat-c, .big { display: block; aspect-ratio: 16/9; border-radius: 18px; overflow: hidden; background: #0a1b4a; margin-top: 16px; color: #fff; }
   .big { margin: 0 0 14px; }
   .feat-c img, .big img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; }
   .feat-c b, .big b { display: grid; place-items: center; height: 100%; font-size: 20px; padding: 16px; text-align: center; }
@@ -271,8 +271,8 @@
   .pgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
   .prod { background: #fff; border-radius: 16px; padding: 8px 8px 10px; display: flex; flex-direction: column; gap: 4px; }
   .prod .im { position: relative; aspect-ratio: 1; border-radius: 12px; background: #eef4ff; display: grid; place-items: center; overflow: hidden; }
-  .prod .im img { width: 88%; height: 88%; object-fit: contain; mix-blend-mode: multiply; }
-  .prod .im span { position: absolute; top: 6px; left: 6px; background: #fff; font-size: 10.5px; font-weight: 600; padding: 2px 7px; border-radius: 999px; }
+  .prod .im img { width: 100%; height: 100%; object-fit: contain; }
+  .prod .im span { position: absolute; top: 6px; right: 6px; background: #fff; font-size: 10.5px; font-weight: 600; padding: 2px 7px; border-radius: 999px; }
   .prod b { font-size: 14.5px; margin-top: 4px; }
   .prod p { margin: 0; font-size: 11.5px; color: var(--a-muted); line-height: 1.35; min-height: 31px; }
   .prod .coin { font-size: 15px; margin-top: 2px; }
