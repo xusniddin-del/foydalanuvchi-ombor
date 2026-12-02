@@ -2686,7 +2686,7 @@ function durSecs(d) {
     if (p.length === 3 && p[2] === 0) p = [p[0], p[1]];
     s = p.reduce(function (a, x) { return a * 60 + x; }, 0);
   } else { var m = /(\d+)/.exec(d); s = m ? Number(m[1]) * 60 : 0; }
-  return s > 4 * 3600 ? 0 : s;                                        // 4 soatdan uzun dars bo'lmaydi — xato qiymat
+  return s > 3600 ? 0 : s;                                            // darslar ko'pi bilan ~50 daqiqa: 1 soatdan uzuni — xato qiymat, tekshirmaymiz
 }
 /** Dars ochilganidan beri video davomiyligining kamida 60% vaqti o'tmagan bo'lsa — testga/tugatishga ruxsat yo'q */
 function tooEarly(f, p) {

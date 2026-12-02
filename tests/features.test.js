@@ -31,7 +31,7 @@ t('lesson covers: open lesson has its own YouTube thumbnail, locked ones do not'
 
 // --- davomiylik: Sheets "18:36" ni vaqtga aylantirgan holatlar ---
 const D = g.ctx.durSecs;
-t('duration parsing', D('12:30') === 750 && D('1:02:03') === 3723 && D('18:36:00') === 1116 && D('12 daqiqa') === 720 && D('1899-12-30T13:18:36.000Z') === 0 && D('1836') === 0 && D('') === 0);
+t('duration parsing', D('12:30') === 750 && D('50:00') === 3000 && D('1:02:03') === 0 && D('18:36:00') === 1116 && D('12 daqiqa') === 720 && D('1899-12-30T13:18:36.000Z') === 0 && D('1836') === 0 && D('') === 0);
 t('time-only sheet cell read as time, not 1899 date', g.ctx.cell(new Date(1899, 11, 30, 18, 36, 0)) === '18:36:00');
 
 // --- o'tkazib yuborishga qarshi ---
