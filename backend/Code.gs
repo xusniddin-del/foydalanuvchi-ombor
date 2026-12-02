@@ -317,7 +317,8 @@ function cell(v) {
 
 // Jadvalga yoziladigan matn: "=", "+", "@" yoki "-" (sondan boshqa) bilan boshlansa, oldiga ' qo'yiladi.
 // Shunda Google Sheets uni formula deb o'qimaydi (#ERROR! va formula orqali hujumning oldi olinadi).
-function txt(v) { v = String(v); return /^[=+@]|^-(?![\d.])/.test(v) ? "'" + v : v; }
+// ' bilan yoziladi: formulalar va vaqtga o'xshash matnlar ("12:30" — Sheets uni soatga/sanaga aylantirmasin)
+function txt(v) { v = String(v); return /^[=+@]|^-(?![\d.])|^\d{1,3}:\d{2}(:\d{2})?$/.test(v) ? "'" + v : v; }
 function rowValues(name, o) { return SHEETS[name].map(function (h) { var v = o[h]; return v === undefined || v === null ? '' : txt(v); }); }
 
 function insert(name, o) {
@@ -1396,8 +1397,9 @@ function aLessonSave(req) {
   if (quiz.length > 45000) fail('Test juda katta.');
   return withLock(function () {
     var x = l.id ? byId('Lessons', l.id) : null;
-    var dur = clip(l.duration, 20);   // ' bilan — Sheets "12:30" ni vaqtga aylantirmasin
-    var data = { courseId: String(l.courseId), title: clip(l.title, 160), youtube: clip(l.youtube, 200), duration: dur && /^[\d:.\s]+$/.test(dur) ? "'" + dur : dur, desc: clip(l.desc, 3000), quiz: quiz, active: l.active === false ? '0' : '1', module: clip(l.module, 80) };
+    var dur = clip(l.duration, 20);
+    if (!dur && youtubeId(l.youtube)) { var ys = ytLength(youtubeId(l.youtube)); if (ys && ys <= 3600) dur = fmtDur(ys); }   // kiritilmasa — videoga qarab
+    var data = { courseId: String(l.courseId), title: clip(l.title, 160), youtube: clip(l.youtube, 200), duration: dur, desc: clip(l.desc, 3000), quiz: quiz, active: l.active === false ? '0' : '1', module: clip(l.module, 80) };
     if (x) { Object.keys(data).forEach(function (k) { x[k] = data[k]; }); if (l.order !== undefined) x.order = String(num(l.order)); save('Lessons', x); }
     else {
       var max = 0; rows('Lessons').forEach(function (r) { if (r.courseId === data.courseId) max = Math.max(max, num(r.order)); });
@@ -2689,7 +2691,31 @@ function durSecs(d) {
   return s > 3600 ? 0 : s;                                            // darslar ko'pi bilan ~50 daqiqa: 1 soatdan uzuni — xato qiymat, tekshirmaymiz
 }
 /** Dars ochilganidan beri video davomiyligining kamida 60% vaqti o'tmagan bo'lsa — testga/tugatishga ruxsat yo'q */
+/** YouTube videosining davomiyligi (soniya) — video sahifasidan olinadi, kalit kerak emas. Topilmasa 0. */
+function ytLength(id) {
+  if (!id) return 0;
+  var c = CacheService.getScriptCache(), k = 'ytlen:' + id, v = c.get(k);
+  if (v !== null) return Number(v);
+  var secs = 0;
+  try {
+    var r = UrlFetchApp.fetch('https://www.youtube.com/watch?v=' + encodeURIComponent(id) + '&hl=en', { muteHttpExceptions: true, followRedirects: true, headers: { 'Accept-Language': 'en-US,en;q=0.8' } });
+    var m = r.getResponseCode() === 200 && /"lengthSeconds"\s*:\s*"(\d+)"/.exec(r.getContentText());
+    if (m) secs = Number(m[1]);
+  } catch (e) { console.error(e); }
+  c.put(k, String(secs), secs ? 21600 : 1800);
+  return secs;
+}
+function fmtDur(s) { s = Math.round(s); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
+/** Davomiylik kiritilmagan bo'lsa — videoga qarab o'zi aniqlab, jadvalga yozib qo'yadi */
+function autoDuration(lessonId, yt) {
+  var secs = ytLength(youtubeId(yt));
+  if (!secs || secs > 3600) return '';
+  var d = fmtDur(secs);
+  withLock(function () { var x = byId('Lessons', lessonId); if (x && !String(x.duration || '').trim()) { x.duration = d; save('Lessons', x); cacheClear(); } });
+  return d;
+}
 function tooEarly(f, p) {
+  if (!String(f.lesson.duration || '').trim() && youtubeId(f.lesson.youtube)) f.lesson.duration = autoDuration(f.lesson.id, f.lesson.youtube);
   var secs = durSecs(f.lesson.duration), opened = num(p.openedAt);
   if (!youtubeId(f.lesson.youtube) || secs < 60 || !opened || p.watched === '1') return;
   var left = Math.ceil((opened + secs * 600 - Date.now()) / 60000);

@@ -84,6 +84,7 @@ function createGas(opts = {}) {
   const fakeTg = (url, o) => {
     if (/api\.tezcheck\.uz/.test(String(url))) return fakeTc(url, o);
     // AI taqlidi: kalitda "good" bo'lsa ishlaydi; savolda "obuna" bo'lsa — [ADMIN]
+    if (/youtube\.com\/watch/.test(String(url))) return { getResponseCode: () => 200, getContentText: () => '<script>var ytInitialPlayerResponse = {"videoDetails":{"videoId":"x","lengthSeconds":"1116"}};</script>' };
     if (/generativelanguage\.googleapis\.com|api\.anthropic\.com/.test(String(url))) {
       const key = (o.headers || {})['x-goog-api-key'] || (o.headers || {})['x-api-key'] || '', body = JSON.parse(o.payload || '{}');
       if (/busy/.test(key)) return { getResponseCode: () => 503, getContentText: () => '{"error":{"code":503,"status":"UNAVAILABLE"}}' };

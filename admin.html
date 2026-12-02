@@ -533,11 +533,29 @@
     };
     drawQ(); if (onChange) onChange();
   }
+  /** YouTube havolasidan video davomiyligini aniqlaydi (yashirin pleyer) va bo'sh maydonga yozadi */
+  function ytId(v) { const m = /(?:youtu\.be\/|v=|embed\/|shorts\/|live\/)([\w-]{11})/.exec(String(v || '')) || /^([\w-]{11})$/.exec(String(v || '').trim()); return m ? m[1] : ''; }
+  let YTP = null;
+  function ytApi() { return YTP || (YTP = new Promise((ok, no) => { if (window.YT && YT.Player) return ok(); const prev = window.onYouTubeIframeAPIReady; window.onYouTubeIframeAPIReady = () => { prev && prev(); ok(); }; const sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api'; sc.onerror = () => { YTP = null; no(); }; document.head.appendChild(sc); })); }
+  function ytDuration(id) {
+    return ytApi().then(() => new Promise(ok => {
+      const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:-9999px;top:0;width:200px;height:120px'; const el = document.createElement('div'); box.appendChild(el); document.body.appendChild(box);
+      let done = false, t = 0; const end = v => { if (done) return; done = true; clearInterval(t); try { p.destroy(); } catch (_) {} box.remove(); ok(v); };
+      const p = new YT.Player(el, { videoId: id, playerVars: { autoplay: 0, controls: 0 }, events: { onReady: () => { let n = 0; t = setInterval(() => { const d = p.getDuration && p.getDuration(); if (d > 0 || ++n > 30) end(Math.round(d || 0)); }, 200); }, onError: () => end(0) } });
+      setTimeout(() => end(0), 12000);
+    }));
+  }
+  function autoDur(yt, dur, hint) {
+    if (!yt || !dur) return;
+    const run = () => { const id = ytId(yt.value); if (!id || dur.value.trim()) return; hint.textContent = '· aniqlanmoqda…';
+      ytDuration(id).then(s => { if (s > 0 && !dur.value.trim()) { dur.value = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); hint.textContent = '· videodan olindi ✓'; } else hint.textContent = s ? '' : "· saqlanganda server o'zi aniqlaydi"; }).catch(() => { hint.textContent = "· saqlanganda server o'zi aniqlaydi"; }); };
+    yt.addEventListener('change', run); yt.addEventListener('blur', run); run();
+  }
   function lessonModal(l) {
     let quiz = (l.quiz || []).map(q => ({ q: q.q, o: q.o.slice(), a: q.a }));
     const m = modal(`<h2>${l.id ? 'Darsni tahrirlash' : 'Yangi dars'}</h2><form class="stack" id="lf2" style="margin-top:12px">
       <label class="field"><span>Dars nomi</span><input class="input" name="title" value="${esc(l.title || '')}" required></label>
-      <div class="two"><label class="field"><span>YouTube havolasi</span><input class="input" name="youtube" value="${esc(l.youtube || '')}" placeholder="https://youtu.be/..."></label><label class="field"><span>Davomiyligi</span><input class="input" name="duration" value="${esc(l.duration || '')}" placeholder="12:30"></label></div>
+      <div class="two"><label class="field"><span>YouTube havolasi</span><input class="input" name="youtube" value="${esc(l.youtube || '')}" placeholder="https://youtu.be/..."></label><label class="field"><span>Davomiyligi <small class="muted" id="durHint"></small></span><input class="input" name="duration" value="${esc(l.duration || '')}" placeholder="Bo'sh qolsa — videoga qarab o'zi"></label></div>
       <label class="field"><span>Modul (bo'lim) nomi</span><input class="input" name="module" value="${esc(l.module || '')}" placeholder="Masalan: 1.1-bo'lim (bo'sh qolsa — «Darslar»)"></label>
       <label class="field"><span>Tavsif / topshiriq</span><textarea class="textarea" name="desc">${esc(l.desc || '')}</textarea></label>
       <div class="two"><label class="field"><span>Tartib raqami</span><input class="input" type="number" name="order" value="${esc(l.order != null ? l.order : '')}" placeholder="avtomatik"></label><label class="row" style="margin-top:28px"><input type="checkbox" name="active" ${l.active === false ? '' : 'checked'}> Saytda ko'rinsin</label></div>
@@ -545,6 +563,7 @@
       <p class="hint" style="margin-top:-6px">To'g'ri javob yonidagi doirachani belgilang. Davomiylikni to'g'ri yozing (masalan 12:30) — o'quvchi videoni oxirigacha ko'rmasdan testga o'ta olmaydi. Testsiz dars video tugashi bilan yakunlanadi.</p>
       <div class="stack" id="qs"></div>
       <div class="row between" style="margin-top:8px">${l.id ? '<button type="button" class="btn btn-danger" id="del">O\'chirish</button>' : '<span></span>'}<div class="row"><button type="button" class="btn btn-plain" data-close>Bekor</button><button class="btn btn-primary" id="sv">Saqlash</button></div></div></form>`, { wide: true });
+    autoDur(m.el.querySelector('[name=youtube]'), m.el.querySelector('[name=duration]'), m.el.querySelector('#durHint'));
     const qs = m.el.querySelector('#qs'), drawQ = () => quizEd(qs, quiz);
     drawQ();
     m.el.querySelector('#addQ').onclick = () => { quiz.push({ q: '', o: ['', '', ''], a: 0 }); drawQ(); qs.lastElementChild.querySelector('[data-q]').focus(); };
