@@ -307,6 +307,8 @@ function cell(v) {
   if (v === null || v === undefined) return '';
   if (Object.prototype.toString.call(v) === '[object Date]') {
     if (isNaN(v)) return '';
+    // faqat vaqt (masalan dars davomiyligi "18:36"): Sheets uni 1899-12-30 sanali vaqtga aylantiradi — vaqtning o'zini qaytaramiz
+    if (v.getFullYear() < 1901) return Utilities.formatDate(v, TZ, 'HH:mm:ss');
     var t = Utilities.formatDate(v, TZ, 'HH:mm:ss');
     return t === '00:00:00' ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd') : v.toISOString();
   }
@@ -1394,7 +1396,8 @@ function aLessonSave(req) {
   if (quiz.length > 45000) fail('Test juda katta.');
   return withLock(function () {
     var x = l.id ? byId('Lessons', l.id) : null;
-    var data = { courseId: String(l.courseId), title: clip(l.title, 160), youtube: clip(l.youtube, 200), duration: clip(l.duration, 20), desc: clip(l.desc, 3000), quiz: quiz, active: l.active === false ? '0' : '1', module: clip(l.module, 80) };
+    var dur = clip(l.duration, 20);   // ' bilan — Sheets "12:30" ni vaqtga aylantirmasin
+    var data = { courseId: String(l.courseId), title: clip(l.title, 160), youtube: clip(l.youtube, 200), duration: dur && /^[\d:.\s]+$/.test(dur) ? "'" + dur : dur, desc: clip(l.desc, 3000), quiz: quiz, active: l.active === false ? '0' : '1', module: clip(l.module, 80) };
     if (x) { Object.keys(data).forEach(function (k) { x[k] = data[k]; }); if (l.order !== undefined) x.order = String(num(l.order)); save('Lessons', x); }
     else {
       var max = 0; rows('Lessons').forEach(function (r) { if (r.courseId === data.courseId) max = Math.max(max, num(r.order)); });
@@ -2675,8 +2678,15 @@ function makeWorkerSecret() {
 /** "10:25", "1:02:03", "12 daqiqa", "12" → soniya (aniqlab bo'lmasa 0) */
 function durSecs(d) {
   d = String(d || '').trim();
-  if (/^\d+(:\d{1,2}){1,2}$/.test(d)) return d.split(':').reduce(function (a, x) { return a * 60 + Number(x); }, 0);
-  var m = /(\d+)/.exec(d); return m ? Number(m[1]) * 60 : 0;
+  if (/^\d{4}-\d\d-\d\dT/.test(d)) return 0;                       // sana bo'lib qolgan qiymat — ishonchsiz, tekshirmaymiz
+  var s = 0;
+  if (/^\d+(:\d{1,2}){1,2}$/.test(d)) {
+    var p = d.split(':').map(Number);
+    // "18:36:00" — Sheets "18:36" (daqiqa:soniya) ni soat:daqiqa deb saqlagan; soniya 0 bo'lsa daqiqa:soniya deb olamiz
+    if (p.length === 3 && p[2] === 0) p = [p[0], p[1]];
+    s = p.reduce(function (a, x) { return a * 60 + x; }, 0);
+  } else { var m = /(\d+)/.exec(d); s = m ? Number(m[1]) * 60 : 0; }
+  return s > 3600 ? 0 : s;                                            // darslar ko'pi bilan ~50 daqiqa: 1 soatdan uzuni — xato qiymat, tekshirmaymiz
 }
 /** Dars ochilganidan beri video davomiyligining kamida 60% vaqti o'tmagan bo'lsa — testga/tugatishga ruxsat yo'q */
 function tooEarly(f, p) {
