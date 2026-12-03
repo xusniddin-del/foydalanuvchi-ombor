@@ -117,6 +117,7 @@
   }
 
   function setLang(L) {
+    if ((L === 'ru' || L === 'en') && !window.VECTOR_DICT) { loadDict(function () { build(); setLang(L); }); return; }
     lang = L; try { localStorage.setItem(KEY, L); } catch (e) {}
     document.documentElement.lang = L === 'uzl' ? 'uz' : L;
     paintSwitch(); walk(document.body); doTitle();
@@ -198,5 +199,12 @@
     var t = document.querySelector('title'); if (t) new MutationObserver(doTitle).observe(t, { childList: true, characterData: true, subtree: true });
   }
   function ready() { if (document.body) start(); else document.addEventListener('DOMContentLoaded', start); }
-  if (window.VECTOR_DICT) ready(); else window.VECTOR_I18N_READY = ready;
+  // lug'at (100 KB) faqat ruscha/inglizcha uchun kerak — o'zbekcha foydalanuvchiga yuklanmaydi (sayt tezroq)
+  var SRC = (document.currentScript && document.currentScript.src || '').replace(/vector-i18n\.js.*$/, 'vector-i18n-dict.js?v=2');
+  function loadDict(cb) {
+    if (window.VECTOR_DICT) return cb();
+    window.VECTOR_I18N_READY = cb;
+    var sc = document.createElement('script'); sc.src = SRC; sc.onerror = cb; document.head.appendChild(sc);
+  }
+  if (window.VECTOR_DICT || (lang !== 'ru' && lang !== 'en')) ready(); else loadDict(ready);
 })();

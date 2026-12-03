@@ -757,7 +757,7 @@
 
   // ================= AVTO-SMS =================
   const SMS_ST = { queued: ['gray', 'Navbatda'], sending: ['orange', 'Yuborilmoqda'], sent: ['green', 'Yuborildi'], delivered: ['green', 'Yetkazildi ✓'], failed: ['red', 'Xato'], cancelled: ['gray', 'Bekor qilindi'] };
-  const SMS_KIND = { manual: "Qo'lda", welcome: 'Tabrik', pay: "To'lov", expire: 'Obuna', back: "Sog'indik", bday: "Tug'ilgan kun", holiday: 'Bayram', unpaid: "To'lanmagan" };
+  const SMS_KIND = { manual: "Qo'lda", welcome: 'Tabrik', pay: "To'lov", expire: 'Obuna', back: "Sog'indik", bday: "Tug'ilgan kun", holiday: 'Bayram', unpaid: "To'lanmagan", campaign: 'Kampaniya' };
   const SMS_APP = 'https://vectortalim.uz/Vector-SMS.apk';
   const SAFE = `<div class="card pad sms-safe"><b>🔒 Xavfsiz va shaffof</b><ul>
       <li>SMS'laringizni o'qimaydi — faqat Vector xabarlarini yuboradi</li>
@@ -830,7 +830,7 @@
     const old = ver && d.appVer && d.appVer !== ver.name;
     const opt = (v, list, f) => list.map(x => `<option value="${x}" ${String(x) === String(v) ? 'selected' : ''}>${f ? f(x) : x}</option>`).join('');
     const hours = [...Array(25).keys()];
-    content.innerHTML = head('Avto-SMS', "O'quvchilarga SMS sizning SIM kartangizdan ketadi", `<button class="btn btn-primary" id="smsNew">${icon('plus')} SMS yuborish</button>`) + `
+    content.innerHTML = head('Avto-SMS', "O'quvchilarga SMS sizning SIM kartangizdan ketadi", `<div class="row" style="gap:8px"><button class="btn btn-soft" id="smsCamp">${icon('users')} Ommaviy xabar</button><button class="btn btn-primary" id="smsNew">${icon('plus')} SMS yuborish</button></div>`) + `
       ${old ? `<div class="card pad sms-upd"><b>Yangi versiya chiqdi: ${esc(ver.name)}</b><span class="muted">Telefondagi ilova: ${esc(d.appVer)}. Ilovani oching va «Yangilash»ni bosing — sozlamalar saqlanib qoladi.</span></div>` : ''}
       ${c.off ? `<div class="card pad sms-upd"><b>Avto-SMS o'chirilgan</b><span class="muted">Hech qanday SMS ketmaydi. Pastdagi sozlamalardan yoqing.</span></div>` : ''}
       <div class="sms-top">
@@ -876,6 +876,7 @@
         .then(() => { toast('Saqlandi', 'success'); pSms(); }).catch(err => toast(err.message, 'error'));
     };
     document.getElementById('smsNew').onclick = () => smsModal();
+    document.getElementById('smsCamp').onclick = () => campModal();
     document.getElementById('unp').onclick = async () => {
       if (!await confirmBox("Telefon uziladi va navbatdagi SMS'lar bekor qilinadi. Keyin yangi kod bilan qayta ulashingiz mumkin.", 'Uzish', true)) return;
       call('a.sms.unpair').then(() => { toast('Telefon uzildi', 'success'); pSms(); }).catch(err => toast(err.message, 'error'));
@@ -897,6 +898,43 @@
     f.text.oninput = upd; upd();
     f.onsubmit = e => { e.preventDefault(); busy(f.querySelector('.btn-primary'), () => call('a.sms.send', u ? { userId: u.id, text: f.text.value } : { phone: f.phone.value, text: f.text.value }))
       .then(() => { toast("Navbatga qo'yildi — telefon bir necha soniyada yuboradi", 'success'); m.close(); if ((location.hash || '').startsWith('#sms')) pSms(); }).catch(err => toast(err.message, 'error')); };
+  }
+
+  /** Ommaviy xabar: eski / to'xtab qolgan mijozlarga — raqamlarni joylab yuborish */
+  const CAMP_TXT = "Assalomu alaykum, {ism}! Vector ta'lim endi bitta saytda: to'lov, darslar, shaxsiy kabinet - telefon yoki kompyuterdan. Kiring: vectortalim.uz";
+  function campModal() {
+    const m = modal(`<h2>Ommaviy xabar</h2><p class="muted">Eski va to'xtab qolgan mijozlarga eslatma. Kunlik chegara bo'yicha navbat bilan ketadi, muhim SMS'larni to'smaydi.</p>
+      <form class="stack" id="cmf" style="margin-top:12px" data-noalif>
+        <label class="field"><span>Kimlarga</span><select class="select" name="audience">
+          <option value="list">Raqamlarni o'zim kiritaman</option><option value="lapsed">Obunasi tugaganlar (saytdagi)</option><option value="nopay">Ro'yxatdan o'tib, to'lamaganlar</option></select></label>
+        <label class="field" id="cmL"><span>Raqamlar — har qatorda bittadan (ism ixtiyoriy)</span><textarea class="textarea" name="phones" rows="6" placeholder="901234567 Aziz&#10;+998 91 765 43 21 Malika&#10;93 111 22 33"></textarea></label>
+        <label class="sms-agree" id="cmS"><input type="checkbox" name="skip" checked><span>Saytda ro'yxatdan o'tganlarni o'tkazib yuborish</span></label>
+        <label class="field"><span>Matn · {ism} — mijoz ismi bilan almashadi</span><textarea class="textarea" name="text" rows="5" maxlength="600" required></textarea></label>
+        <p class="hint" id="cmc" style="margin:0"></p>
+        <div class="card pad" id="cmR" style="padding:12px 14px" hidden></div>
+        <div class="row" style="justify-content:flex-end"><button type="button" class="btn btn-ghost" id="cmChk">Tekshirish</button><button class="btn btn-primary" id="cmGo" disabled>Yuborish</button></div></form>`);
+    const f = m.el.querySelector('#cmf'), cnt = m.el.querySelector('#cmc'), out = m.el.querySelector('#cmR'), go = m.el.querySelector('#cmGo');
+    f.text.value = CAMP_TXT;
+    const body = () => ({ audience: f.audience.value, phones: f.phones.value, skipUsers: f.skip.checked, text: f.text.value });
+    const upd = () => {
+      const t = 'Vector\n\n' + f.text.value.replace(/\{ism\}/gi, 'Aziz'), uni = /[^\n\r\x20-\x7E]/.test(t), n = t.length <= (uni ? 70 : 160) ? 1 : Math.ceil(t.length / (uni ? 67 : 153));
+      cnt.innerHTML = `${t.length} belgi · <b>${n} ta SMS</b> har bir raqamga${uni ? ' · <span style="color:var(--red)">ö, ş, ʻ kabi harflar bor — SMS 2 baravar qisqaradi</span>' : ''}`;
+      go.disabled = true;
+    };
+    const aud = () => { const l = f.audience.value === 'list'; m.el.querySelector('#cmL').hidden = !l; m.el.querySelector('#cmS').hidden = !l; upd(); };
+    f.text.oninput = upd; f.phones.oninput = upd; f.audience.onchange = aud; f.skip.onchange = upd; aud();
+    m.el.querySelector('#cmChk').onclick = e => busy(e.currentTarget, () => call('a.sms.campaign', Object.assign(body(), { dry: true }))).then(r => {
+      out.hidden = false;
+      out.innerHTML = `<b style="font-size:18px">${r.total} ta raqamga ketadi</b><div class="muted" style="font-size:13px;margin-top:4px">${[
+        r.bad && `${r.bad} ta noto'g'ri`, r.dup && `${r.dup} ta takror`, r.skip && `${r.skip} ta o'tkazildi`, r.recent && `${r.recent} tasi shu hafta olgan`].filter(Boolean).join(' · ') || 'Hammasi to\'g\'ri'}</div>
+        ${r.total ? `<div class="muted" style="font-size:13px">Jami ${r.total * r.parts} ta SMS · taxminan ${r.days} kunda (kunlik chegara bo'yicha)</div>` : ''}`;
+      go.disabled = !r.total;
+    }).catch(err => toast(err.message, 'error'));
+    f.onsubmit = async e => {
+      e.preventDefault();
+      if (!await confirmBox('SMS\'lar navbatga qo\'yiladi va telefoningizdan ketadi.', 'Yuborish')) return;
+      busy(go, () => call('a.sms.campaign', body())).then(r => { toast(`${r.queued || 0} ta SMS navbatga qo'yildi`, 'success'); m.close(); pSms(); }).catch(err => toast(err.message, 'error'));
+    };
   }
 
   // ================= XAVFSIZLIK =================
