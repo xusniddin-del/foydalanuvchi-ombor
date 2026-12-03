@@ -428,6 +428,20 @@ t('warmup fills public cache', !!g.cache.get('pub:n') && !!g.cache.get('set:n'))
   t('sms: kind toggle', A({ action: 'a.sms.set', cfg: { kinds: { welcome: false } } }).cfg.kinds.welcome === false && C.smsEnqueue(null, 'welcome', 'x', { phone: '901112233' }) === null);
   t('sms: global off', A({ action: 'a.sms.set', cfg: { off: true } }).ok && !A({ action: 'a.sms.send', phone: '901234567', text: 'x y' }).ok);
   A({ action: 'a.sms.set', cfg: { off: false, limit: 50, kinds: { welcome: true } } });
+  // ommaviy xabar (kampaniya)
+  const ctext = "Assalomu alaykum, {ism}! Endi hammasi bir joyda: vectortalim.uz";
+  const cph = '901000001 Aziz\n+998 90 100 00 02 malika\n90 100 00 01\n12345\n977770011 Shahzod';
+  const dry = A({ action: 'a.sms.campaign', audience: 'list', phones: cph, skipUsers: true, text: ctext, dry: true });
+  t('campaign: dry counts (dup, bad, registered skipped)', dry.ok && dry.total === 2 && dry.dup === 1 && dry.bad === 1 && dry.skip === 1 && dry.parts === 1 && dry.gsm);
+  t('campaign: dry queues nothing', !g.sheets.SmsQueue.data.some(r => r && r[4] === 'campaign'));
+  const cr = A({ action: 'a.sms.campaign', audience: 'list', phones: cph, skipUsers: true, text: ctext });
+  const cq = g.sheets.SmsQueue.data.filter(r => r && r[4] === 'campaign');
+  t('campaign: queued with names', cr.queued === 2 && cq.length === 2 && cq.some(r => /alaykum, Malika!/.test(r[6])) && cq.every(r => /^Vector/.test(r[6])));
+  t('campaign: same week not repeated', A({ action: 'a.sms.campaign', audience: 'list', phones: cph, text: ctext, dry: true }).recent === 2);
+  const cpull = call({ action: 'smsPull', dt: pr.dt });
+  const cids = new Set(cq.map(r => r[0])), seq = cpull.items.map(it => cids.has(it.id));
+  t('campaign: lowest priority in pull', seq.indexOf(true) < 0 || seq.slice(seq.indexOf(true)).every(Boolean));
+  t('campaign: lapsed audience works', A({ action: 'a.sms.campaign', audience: 'lapsed', text: ctext, dry: true }).ok);
   // telefonni uzish
   t('sms: unpair cancels queue', A({ action: 'a.sms.unpair' }).ok && call({ action: 'smsPull', dt: pr.dt }).error === 'DEVICE' && !A({ action: 'a.sms' }).items.some(i => i.status === 'queued'));
   t('sms: no device -> no auto queue', C.withLock(() => C.smsEnqueue(null, 'pay', 'x', { phone: '901112233' })) === null);

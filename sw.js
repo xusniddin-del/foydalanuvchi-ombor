@@ -1,5 +1,5 @@
 // Vector ilovasi: sahifa va rasmlarni keshlaydi (internet sekin bo'lsa ham tez ochiladi). Server (Google) so'rovlari keshlanmaydi.
-const V = 'vector-app-v10';
+const V = 'vector-app-v11';
 const SHELL = ['app.html', 'assets/js/config.js', 'assets/js/api.js', 'assets/js/vplayer.js', 'assets/css/app.css', 'assets/js/alifbo.js', 'assets/js/vector-i18n.js', 'assets/js/vector-i18n-dict.js',
   'assets/img/vector-logo.png', 'assets/img/app/ob1.jpg', 'assets/img/app/ob2.jpg', 'assets/img/app/ob3.jpg', 'assets/img/kiber/happy.webp', 'assets/img/kiber/sad.webp', 'assets/img/kiber/empty.webp'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });

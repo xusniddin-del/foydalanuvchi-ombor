@@ -202,6 +202,7 @@ var ADMIN = {
   'a.sms.code': aSmsCode,
   'a.sms.set': aSmsSet,
   'a.sms.send': aSmsSend,
+  'a.sms.campaign': aSmsCampaign,
   'a.sms.cancel': aSmsCancel,
   'a.sms.retry': aSmsRetry,
   'a.sms.unpair': aSmsUnpair,
@@ -321,6 +322,7 @@ function txt(v) { v = String(v); return /^[=+@]|^-(?![\d.])/.test(v) ? "'" + v :
 function rowValues(name, o) { return SHEETS[name].map(function (h) { var v = o[h]; return v === undefined || v === null ? '' : txt(v); }); }
 
 function insert(name, o) {
+  if (name === 'Progress') pmDrop(o);
   var sh = sheet(name);
   sh.appendRow(rowValues(name, o));
   o._row = sh.getLastRow();
@@ -329,11 +331,13 @@ function insert(name, o) {
 }
 
 function save(name, o) {
+  if (name === 'Progress') pmDrop(o);
   sheet(name).getRange(o._row, 1, 1, SHEETS[name].length).setValues([rowValues(name, o)]);
   return o;
 }
 
 function removeRow(name, o) {
+  if (name === 'Progress') pmDrop(o);
   sheet(name).deleteRow(o._row);
   delete MEMO[name];
 }
@@ -683,7 +687,7 @@ function saveImage(dataUrl, name) {
   if (bytes.length > 1500000) fail('Rasm juda katta (1,5 MB gacha).');
   var file = imageFolder().createFile(Utilities.newBlob(bytes, m[1], name + '.' + (m[2] === 'jpeg' ? 'jpg' : m[2])));
   file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-  return 'https://drive.google.com/thumbnail?id=' + file.getId() + '&sz=w1200';
+  return 'https://lh3.googleusercontent.com/d/' + file.getId() + '=w1200';   // Google CDN — drive.google.com/thumbnail'dan ancha tez
 }
 
 function apiAvatar(req, u) {
@@ -745,11 +749,17 @@ function apiPublic() {
 }
 
 // ======================= KURSLAR VA DARSLAR =======================
+/** O'quvchining dars natijalari. Tezlik uchun 6 soat keshda (Progress jadvali katta) — yozilganda kesh tozalanadi. */
+var PM_F = ['key', 'userId', 'lessonId', 'courseId', 'watched', 'best', 'attempts', 'rewarded', 'updatedAt', 'openedAt'];
 function progressMap(userId) {
+  var c = CacheService.getScriptCache(), k = 'PM:' + userId, v = !MEMO.Progress && c.get(k);
+  if (v) { try { return JSON.parse(v); } catch (e) {} }
   var m = {};
-  rows('Progress').forEach(function (p) { if (p.userId === userId) m[p.lessonId] = p; });
+  rows('Progress').forEach(function (p) { if (p.userId === userId) { var o = {}; PM_F.forEach(function (f) { o[f] = p[f]; }); m[p.lessonId] = o; } });
+  try { var s = JSON.stringify(m); if (s.length < 90000) c.put(k, s, 21600); } catch (e) {}
   return m;
 }
+function pmDrop(o) { if (o && o.userId) try { CacheService.getScriptCache().remove('PM:' + o.userId); } catch (e) {} }
 
 function apiCourses(req, u) {
   var active = isActive(u), pm = progressMap(u.id), certs = myCerts(u.id);
@@ -2014,7 +2024,7 @@ var SMS_KINDS = {
   holiday: 'Bayram tabrigi',
   unpaid: "To'lovni boshlab, yakunlamaganlarga (1 marta)"
 };
-var SMS_PRI = { manual: 0, welcome: 0, pay: 0, unpaid: 1, expire: 1, back: 2, bday: 2, holiday: 3 };
+var SMS_PRI = { manual: 0, welcome: 0, pay: 0, unpaid: 1, expire: 1, back: 2, bday: 2, holiday: 3, campaign: 9 };   // kampaniya — eng oxirida, muhim xabarlarni to'smaydi
 var SMS_AUTO = ['expire', 'back', 'bday', 'holiday', 'unpaid'];
 // Rasmiy bayramlar (har yili bir xil sana). Hayitlar sanasi har yili o'zgaradi — admin paneldan qo'shiladi.
 var SMS_HOLIDAYS = {
@@ -2155,7 +2165,8 @@ function smsPull(req) {
     var out = { ok: true, cfg: { from: c.from, to: c.to, gap: c.gap, limit: c.limit, off: c.off, biz: true }, items: [] };
     if (c.off || req.ping) return out;
     smsRequeue();
-    var gone = smsToday().filter(function (q) { return q.status === 'sent' || q.status === 'delivered' || q.status === 'sending'; }).length;
+    // bugun telefonga uzatilganlar (yaratilgan kuniga emas, jo'natilgan kuniga qarab — kampaniya bir necha kunga bo'linadi)
+    var today = smsDay(), gone = rows('SmsQueue').filter(function (q) { return (q.status === 'sent' || q.status === 'delivered' || q.status === 'sending') && q.pickedAt && smsDay(num(q.pickedAt)) === today; }).length;
     var room = Math.min(5, c.limit + 20 - gone);
     if (room <= 0) { out.limit = true; return out; }
     rows('SmsQueue').filter(function (q) { return q.status === 'queued'; })
@@ -2226,6 +2237,62 @@ function aSmsSend(req) {
     var q = smsEnqueue(u, 'manual', /^vector\b/i.test(text) ? text : 'Vector\n\n' + text, { phone: req.phone, name: req.name });
     return { ok: true, item: smsPub(q) };
   });
+}
+/** Ommaviy xabar (kampaniya): eski/to'xtab qolgan mijozlarga.
+ * audience: 'list' — kiritilgan raqamlar ("901234567 Ism" har qatorda yoki vergul bilan), 'lapsed' — obunasi tugaganlar, 'nopay' — hech to'lamaganlar.
+ * Matnda {ism} — ism bilan almashtiriladi. dry: true — faqat hisoblaydi. Navbatga eng past ustuvorlikda tushadi va kunlik chegara bo'yicha bir necha kunda ketadi.
+ */
+function aSmsCampaign(req) {
+  var text = clip(req.text, 900).trim();
+  if (text.length < 10) fail("Xabar matnini yozing.");
+  var aud = String(req.audience || 'list'), c = smsCfg();
+  if (!req.dry && c.off) fail("Avto-SMS o'chirilgan. Avval yoqing.");
+  if (!req.dry && !smsDevice()) fail("Avval telefonni ulang: Avto-SMS → Ulash.");
+  var users = rows('Users'), byPhone = {}; users.forEach(function (u) { byPhone[normPhone(u.phone)] = u; });
+  var now = Date.now(), list = [], bad = 0, dup = 0, skip = 0, seen = {};
+  function add(phone, name, u) {
+    phone = normPhone(phone);
+    if (!/^\d{9}$/.test(phone)) { bad++; return; }
+    if (seen[phone]) { dup++; return; }
+    seen[phone] = 1; u = u || byPhone[phone];
+    if (u && (u.noSms === '1' || u.status === 'blocked')) { skip++; return; }
+    if (aud === 'list' && req.skipUsers && u) { skip++; return; }
+    list.push({ phone: phone, name: (u && u.name) || clip(name, 80), userId: u ? u.id : '' });
+  }
+  if (aud === 'list') {
+    String(req.phones || '').split(/[\n;,]+/).slice(0, 3000).forEach(function (line) {
+      line = line.trim(); if (!line) return;
+      var m = /^([+\d\s()-]{9,20})\s*(.*)$/.exec(line);
+      if (!m) { bad++; return; }
+      add(m[1].replace(/\D/g, ''), m[2].replace(/^[-–—:,\s]+/, ''));
+    });
+  } else if (aud === 'lapsed' || aud === 'nopay') {
+    users.forEach(function (u) {
+      var end = Date.parse(u.subEnd) || 0;
+      if (aud === 'lapsed' ? (end && end < now) : !end) add(u.phone, u.name, u);
+    });
+  } else fail("Noma'lum auditoriya.");
+  // so'nggi 7 kunda kampaniya SMS'i olgan raqamlarga qayta yuborilmaydi
+  var recent = {}; rows('SmsQueue').forEach(function (q) { if (q.kind === 'campaign' && q.status !== 'cancelled' && num(q.createdAt) > now - 7 * 864e5) recent[q.phone] = 1; });
+  var before = list.length; list = list.filter(function (x) { return !recent[x.phone]; }); var recentN = before - list.length;
+  var gsm = !/[^\n\r\x20-\x7E]/.test(text), L = text.length + 12, parts = L <= (gsm ? 160 : 70) ? 1 : Math.ceil(L / (gsm ? 153 : 67));
+  var res = { ok: true, total: list.length, bad: bad, dup: dup, skip: skip, recent: recentN, parts: parts, gsm: gsm, days: Math.ceil(list.length / Math.max(1, c.limit)) };
+  if (req.dry || !list.length) return res;
+  if (list.length > 2000) fail("Bir martada ko'pi bilan 2000 ta raqam.");
+  var cid = newId('K');
+  withLock(function () {
+    var t = String(Date.now()), sh = sheet('SmsQueue'), head = SHEETS.SmsQueue, out = [];
+    list.forEach(function (x, i) {
+      var nm = smsFirst(x.name), body = text.replace(/\{ism\}/gi, nm).replace(/,\s*!/, '!').replace(/\s{2,}/g, ' ').trim();
+      var o = { id: newId('S') + i, userId: x.userId, phone: x.phone, name: x.name, kind: 'campaign', ref: 'camp:' + cid, text: /^vector\b/i.test(body) ? body : 'Vector\n\n' + body,
+        source: 'campaign', status: 'queued', attempts: '0', error: '', createdAt: t, pickedAt: '', sentAt: '', deliveredAt: '', updatedAt: t };
+      out.push(rowValues('SmsQueue', o));
+    });
+    sh.getRange(sh.getLastRow() + 1, 1, out.length, head.length).setValues(out);   // bitta yozuv — 2000 qator ham tez
+    delete MEMO.SmsQueue;
+  });
+  res.queued = list.length; res.id = cid;
+  return res;
 }
 function aSmsCancel(req) {
   return withLock(function () {
