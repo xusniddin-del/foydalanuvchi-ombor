@@ -549,6 +549,57 @@ t('warmup fills public cache', !!g.cache.get('pub:n') && !!g.cache.get('set:n'))
   g.props.delete('TG_TOKEN'); g.props.delete('TG_BOT'); g.props.delete('ADMIN_TG');
 }
 
+// --- takliflar (kimga) ---
+{
+  const U1 = call({ action: 'register', phone: '995550001', name: 'Taklif Beruvchi', password: 'parol123' }).token;
+  t('idea: must pick recipient', !call({ action: 'idea.send', token: U1, text: 'Salom dunyo' }).ok);
+  const i1 = call({ action: 'idea.send', token: U1, to: 'dev', text: 'Video ochilmayapti' });
+  call({ action: 'idea.send', token: U1, to: 'marketing', text: 'Instagramda aksiya qiling' });
+  t('idea: sent with recipient', i1.ok && i1.idea.to === 'dev' && i1.idea.status === 'new');
+  const ai = call({ action: 'a.ideas', token: AD });
+  t('idea: admin counts by recipient', ai.counts.dev.new === 1 && ai.counts.marketing.all === 1 && ai.counts.director.all === 0);
+  t('idea: user cannot list admin', !call({ action: 'a.ideas', token: U1 }).ok);
+  t('idea: move to director', call({ action: 'a.idea.set', token: AD, id: i1.idea.id, to: 'director' }).idea.to === 'director');
+  t('idea: reply marks done', call({ action: 'a.idea.set', token: AD, id: i1.idea.id, reply: 'Tuzatdik, rahmat!' }).idea.status === 'done');
+  t('idea: user sees reply', call({ action: 'ideas', token: U1 }).items.some(x => x.reply === 'Tuzatdik, rahmat!'));
+}
+
+// --- promokodlar ---
+{
+  const P = (x) => call(Object.assign({ token: AD }, x));
+  t('promo: needs uses count', !P({ action: 'a.promo.save', code: 'Yangiyil2027', kind: 'percent', value: 20 }).ok);
+  const fut = new Date(Date.now() + 864e5 * 30).toISOString();
+  t('promo: create manual', P({ action: 'a.promo.save', code: 'Yangiyil2027', kind: 'percent', value: 20, maxUses: 2, expires: fut }).ok);
+  t('promo: duplicate refused (case-insensitive)', !P({ action: 'a.promo.save', code: 'YANGIYIL2027', kind: 'percent', value: 20, maxUses: 2 }).ok);
+  t('promo: past date refused', !P({ action: 'a.promo.save', code: 'Eski', kind: 'percent', value: 20, maxUses: 2, expires: '2020-01-01T10:00:00Z' }).ok);
+  const imp = P({ action: 'a.promo.import', kind: 'sum', value: 10000, codes: [{ code: 'EXA1' }, { code: 'EXA2', expires: '2020-01-01T00:00:00Z' }, { code: 'yangiyil2027' }, { code: 'EXA3', expires: fut }, { code: 'x' }] });
+  t('promo: excel import (dup/past/bad skipped)', imp.added === 2 && imp.dup === 1 && imp.past === 1 && imp.bad === 1);
+  const pl = P({ action: 'a.promos' });
+  t('promo: excel codes single-use + own date', pl.items.find(x => x.code === 'EXA1').maxUses === 1 && pl.items.find(x => x.code === 'EXA3').expires === fut && pl.stats.all === 3);
+  const u1 = call({ action: 'register', phone: '995550002', name: 'Promo Bir', password: 'parol123' }).token;
+  const u2 = call({ action: 'register', phone: '995550003', name: 'Promo Ikki', password: 'parol123' }).token;
+  const pid = call({ action: 'plans', token: u1 }).plans[0].id;
+  const chk = call({ action: 'promo.check', token: u1, code: ' yangiyil2027 ' });
+  t('promo: check gives prices', chk.ok && chk.prices[pid] === Math.round(69000 * 0.8 / 100) * 100);
+  t('promo: unknown code', /topilmadi/.test(call({ action: 'promo.check', token: u1, code: 'YOQKOD' }).error));
+  const p1 = call({ action: 'pay.create', token: u1, planId: pid, promo: 'yangiyil2027' });
+  t('promo: payment discounted', p1.ok && p1.payment.amount === 55200 && p1.payment.promo === 'Yangiyil2027');
+  P({ action: 'a.payment', id: p1.payment.id, op: 'confirm' });
+  t('promo: used counted on paid', P({ action: 'a.promos' }).items.find(x => x.code === 'Yangiyil2027').used === 1);
+  t('promo: same user cannot reuse', /allaqachon/.test(call({ action: 'promo.check', token: u1, code: 'Yangiyil2027' }).error));
+  const e1 = call({ action: 'pay.create', token: u2, planId: pid, promo: 'EXA1' });
+  t('promo: sum discount', e1.payment.amount === 59000);
+  P({ action: 'a.payment', id: e1.payment.id, op: 'confirm' });
+  const u3 = call({ action: 'register', phone: '995550004', name: 'Promo Uch', password: 'parol123' }).token;
+  t('promo: excel code used up', /ishlatib bo'lingan/.test(call({ action: 'promo.check', token: u3, code: 'EXA1' }).error));
+  P({ action: 'a.promo.save', code: 'BEPUL', kind: 'percent', value: 100, unlimited: true });
+  const fr = call({ action: 'pay.create', token: u3, planId: pid, promo: 'bepul' });
+  t('promo: 100% opens premium without payment', fr.free && fr.payment.status === 'paid' && fr.user.active);
+  P({ action: 'a.promo.save', edit: true, code: 'BEPUL', kind: 'percent', value: 100, unlimited: true, status: 'off' });
+  t('promo: disabled code refused', !call({ action: 'promo.check', token: u2, code: 'BEPUL' }).ok);
+  t('promo: delete', P({ action: 'a.promo.del', code: 'EXA3' }).deleted === 1);
+}
+
 // --- parol almashtirish ---
 r = call({ action: 'password', token: A, old: 'parol123', password: 'yangiparol1' });
 t('password change gives new token, old invalid', r.ok && !call({ action: 'me', token: A }).ok && call({ action: 'me', token: r.token }).ok);

@@ -33,13 +33,15 @@ var SHEETS = {
   Coins: ['id', 'userId', 'amount', 'type', 'reason', 'at', 'by'],
   Products: ['id', 'name', 'desc', 'image', 'price', 'stock', 'active', 'order', 'category'],
   Orders: ['id', 'userId', 'userName', 'phone', 'productId', 'productName', 'qty', 'price', 'status', 'at'],
-  Payments: ['id', 'userId', 'userName', 'phone', 'planId', 'planName', 'months', 'amount', 'provider', 'status', 'createdAt', 'paidAt', 'extId', 'extState', 'extCreate', 'extPerform', 'extCancel', 'extReason', 'receipt', 'payUrl'],
+  Payments: ['id', 'userId', 'userName', 'phone', 'planId', 'planName', 'months', 'amount', 'provider', 'status', 'createdAt', 'paidAt', 'extId', 'extState', 'extCreate', 'extPerform', 'extCancel', 'extReason', 'receipt', 'payUrl', 'promo', 'fullAmount'],
   Settings: ['key', 'value', 'izoh'],
   Applications: ['id', 'userId', 'name', 'phone', 'region', 'school', 'grade', 'telegram', 'why', 'experience', 'photo', 'status', 'at', 'note'],
   Donations: ['id', 'userId', 'name', 'phone', 'amount', 'receipt', 'status', 'at', 'provider', 'extId', 'payUrl', 'note', 'paidAt'],
   Reviews: ['id', 'target', 'userId', 'name', 'avatar', 'stars', 'text', 'status', 'at'],
   Chat: ['id', 'courseId', 'userId', 'userName', 'from', 'text', 'status', 'at'],
-  Certs: ['id', 'num', 'userId', 'name', 'courseId', 'courseTitle', 'score', 'total', 'issuedAt', 'status']
+  Certs: ['id', 'num', 'userId', 'name', 'courseId', 'courseTitle', 'score', 'total', 'issuedAt', 'status'],
+  Ideas: ['id', 'userId', 'name', 'phone', 'to', 'text', 'status', 'reply', 'createdAt', 'doneAt'],
+  Promos: ['code', 'kind', 'value', 'maxUses', 'used', 'expires', 'source', 'note', 'status', 'createdAt']
 };
 
 var DEFAULT_SETTINGS = [
@@ -158,6 +160,9 @@ var USER = {
   'quiz.check': apiQuizCheck,
   'reviews': apiReviews,
   'review.add': apiReviewAdd,
+  'idea.send': apiIdeaSend,
+  'ideas': apiIdeas,
+  'promo.check': apiPromoCheck,
   'chat': apiChat,
   'chat.send': apiChatSend,
   'exam': apiExam,
@@ -198,6 +203,12 @@ var ADMIN = {
   'a.donations': aDonations,
   'a.donation': aDonationAction,
   'a.refs': aRefs,
+  'a.ideas': aIdeas,
+  'a.idea.set': aIdeaSet,
+  'a.promos': aPromos,
+  'a.promo.save': aPromoSave,
+  'a.promo.import': aPromoImport,
+  'a.promo.del': aPromoDel,
   'a.sms': aSms,
   'a.sms.code': aSmsCode,
   'a.sms.set': aSmsSet,
@@ -956,18 +967,21 @@ function apiPayCreate(req, u) {
     var mine = rows('Payments').filter(function (p) { return p.userId === u.id && p.status === 'pending'; });
     var x = findUser(u.id);
     // taklif kodi bilan kelgan o'quvchi: birinchi to'lovidagi oylik obunaga chegirma
+    var full = plan.price, pr = null;
+    if (req.promo) { pr = promoUsable(req.promo, x.id); plan = { id: plan.id, name: plan.name, months: plan.months, price: promoPrice(plan.price, pr) }; }
     var off = num(st.ref_discount, 0);
-    if (x.refBy && off > 0 && plan.months === 1 && !rows('Payments').some(function (q) { return q.userId === x.id && q.status === 'paid'; }))
+    if (!pr && x.refBy && off > 0 && plan.months === 1 && !rows('Payments').some(function (q) { return q.userId === x.id && q.status === 'paid'; }))
       plan = { id: plan.id, name: plan.name, months: plan.months, price: Math.round(plan.price * (100 - Math.min(off, 90)) / 100 / 100) * 100 };
     var same = mine.filter(function (q) {
-      if (q.planId !== plan.id || q.provider !== provider || num(q.amount) !== plan.price) return false;
+      if (q.planId !== plan.id || q.provider !== provider || num(q.amount) !== plan.price || (q.promo || '') !== (pr ? pr.code : '')) return false;
       // TezCheck cheki 12 soat ichida qayta ishlatiladi (har bosishda yangi chek ochilmasin)
       return provider === 'tezcheck' ? !!q.payUrl && Date.now() - (Date.parse(q.createdAt) || 0) < 12 * 36e5 : !q.extId;
     })[0];
     if (same) return { ok: true, payment: payView(same), mode: mode, url: same.payUrl || '' };
     if (mine.length >= MAX_PENDING_PAYMENTS) fail("Sizda tugallanmagan to'lovlar ko'p. Admin bilan bog'laning.");
     var p = insert('Payments', { id: newId('P'), userId: x.id, userName: x.name, phone: x.phone, planId: plan.id, planName: plan.name, months: String(plan.months),
-      amount: String(plan.price), provider: provider, status: 'pending', createdAt: iso(), paidAt: '', extId: '', extState: '', extCreate: '', extPerform: '', extCancel: '', extReason: '' });
+      amount: String(plan.price), provider: provider, status: 'pending', createdAt: iso(), paidAt: '', extId: '', extState: '', extCreate: '', extPerform: '', extCancel: '', extReason: '', promo: pr ? pr.code : '', fullAmount: pr ? String(full) : '' });
+    if (pr && plan.price === 0) { markPaid(p, 'promo'); return { ok: true, payment: payView(p), mode: mode, user: publicUser(findUser(x.id)), free: true }; }   // 100% promokod — to'lovsiz ochiladi
     return { ok: true, payment: payView(p), mode: mode, fresh: provider === 'tezcheck' };
   });
   if (!res.fresh) { delete res.fresh; return res; }
@@ -986,7 +1000,7 @@ function apiPayCreate(req, u) {
   });
 }
 
-function payView(p) { return { id: p.id, plan: p.planName, months: num(p.months), amount: num(p.amount), provider: p.provider, status: p.status, createdAt: p.createdAt, paidAt: p.paidAt, receipt: p.receipt ? true : false }; }
+function payView(p) { return { id: p.id, promo: p.promo || '', plan: p.planName, months: num(p.months), amount: num(p.amount), provider: p.provider, status: p.status, createdAt: p.createdAt, paidAt: p.paidAt, receipt: p.receipt ? true : false }; }
 
 /** Test rejimi: o'quvchi kartaga pul o'tkazib, chek rasmini yuklaydi — admin tasdiqlaydi */
 function apiPayReceipt(req, u) {
@@ -1018,6 +1032,7 @@ function markPaid(p, provider, extId) {
   p.status = 'paid'; p.paidAt = iso(); p.provider = provider || p.provider;
   if (extId) p.extId = String(extId);
   save('Payments', p);
+  if (p.promo) { var pr = promoFind(p.promo); if (pr) { pr.used = String(num(pr.used) + 1); save('Promos', pr); } }
   refReward(u);
   smsSafe(function () { smsEnqueue(u, 'pay', smsText('pay', u, { amount: p.amount, plan: p.planName }), { ref: 'pay:' + p.id }); });
   tgQueue(u, "✅ <b>To'lov qabul qilindi!</b>\n\n" + tgEsc(p.planName) + " obunasi faollashdi. Barcha kurslar " + uzDate(u.subEnd) + " gacha ochiq.", siteBtn("Darslarni boshlash", 'kabinet.html#kurslar'));
@@ -2009,6 +2024,143 @@ function aRefs() {
   users.forEach(function (u) { if (u.refBy) { var b = by[u.refBy] = by[u.refBy] || { all: 0, paid: 0 }; b.all++; if (u.refPaid === '1') b.paid++; } });
   return { ok: true, top: Object.keys(by).map(function (id) { var u = findUser(id) || {}; return { id: id, name: u.name, phone: u.phone, code: u.refCode, all: by[id].all, paid: by[id].paid }; })
     .sort(function (a, b) { return b.paid - a.paid || b.all - a.all; }).slice(0, 200) };
+}
+
+// ======================= TAKLIF VA SHIKOYATLAR =======================
+// O'quvchi kimga yozayotganini tanlaydi — admin panelda bo'limlar bo'yicha ajratib ko'rinadi.
+var IDEA_TO = { director: 'Direktor (rahbariyat)', dev: 'Dasturchi (texnik muammo)', marketing: 'Marketing (hamkorlik, reklama)' };
+function ideaView(i) { return { id: i.id, to: i.to, toLabel: IDEA_TO[i.to] || i.to, text: i.text, status: i.status || 'new', reply: i.reply || '', createdAt: i.createdAt, doneAt: i.doneAt || '' }; }
+function apiIdeaSend(req, u) {
+  var to = String(req.to || ''), text = clip(req.text, 2000).trim();
+  if (!IDEA_TO[to]) fail("Kimga yuborishni tanlang.");
+  if (text.length < 5) fail("Taklifingizni yozing.");
+  if (limited('idea:' + u.id, 10, 86400)) fail("Bugun juda ko'p xabar yubordingiz. Ertaga davom eting.");
+  var i = withLock(function () {
+    var me = findUser(u.id);
+    return insert('Ideas', { id: newId('I'), userId: me.id, name: me.name, phone: me.phone, to: to, text: text, status: 'new', reply: '', createdAt: iso(), doneAt: '' });
+  });
+  var chat = adminTg();
+  if (chat && tgToken()) try { tgSend(chat, '💡 <b>Yangi taklif → ' + tgEsc(IDEA_TO[to]) + '</b>\n👤 ' + tgEsc(i.name) + ' · +998' + tgEsc(i.phone) + '\n\n' + tgEsc(text), { inline_keyboard: [[{ text: 'Admin panelda ochish', url: siteUrl() + 'admin.html#takliflar' }]] }); } catch (e) { console.error(e); }
+  return { ok: true, idea: ideaView(i) };
+}
+function apiIdeas(req, u) { return { ok: true, items: rows('Ideas').filter(function (i) { return i.userId === u.id; }).reverse().slice(0, 50).map(ideaView) }; }
+function aIdeas() {
+  var list = rows('Ideas').slice().reverse(), cnt = {};
+  Object.keys(IDEA_TO).forEach(function (k) { cnt[k] = { all: 0, new: 0 }; });
+  list.forEach(function (i) { var c = cnt[i.to]; if (c) { c.all++; if ((i.status || 'new') === 'new') c.new++; } });
+  return { ok: true, to: IDEA_TO, counts: cnt, items: list.slice(0, 500).map(function (i) { var v = ideaView(i); v.name = i.name; v.phone = i.phone; v.userId = i.userId; return v; }) };
+}
+function aIdeaSet(req) {
+  var r = withLock(function () {
+    var i = byId('Ideas', req.id); if (!i) fail('Topilmadi.');
+    if (req.to && IDEA_TO[req.to]) i.to = req.to;                       // boshqa bo'limga o'tkazish
+    if (['new', 'seen', 'done'].indexOf(req.status) >= 0) { i.status = req.status; i.doneAt = req.status === 'done' ? iso() : ''; }
+    var fresh = false;
+    if (req.reply !== undefined) { var t = clip(req.reply, 1500).trim(); fresh = !!t && t !== i.reply; i.reply = t; if (t) { i.status = 'done'; i.doneAt = iso(); } }
+    save('Ideas', i);
+    return { i: i, fresh: fresh };
+  });
+  if (r.fresh) tgQueue(findUser(r.i.userId), '💬 <b>Taklifingizga javob</b>\n\n' + tgEsc(r.i.reply), siteBtn('Ko\'rish', 'kabinet.html#profil/taklif'));
+  return { ok: true, idea: ideaView(r.i) };
+}
+function siteUrl() { var u = String(settings().site_url || 'https://vectortalim.uz/'); return /\/$/.test(u) ? u : u + '/'; }
+
+// ======================= PROMOKODLAR =======================
+// Premium to'lovida chegirma. kind: 'percent' (%) yoki 'sum' (so'm). maxUses: 0 — cheksiz. expires: '' — muddatsiz.
+// Exceldan yuklanganlar — har biri 1 marta. Bitta o'quvchi bitta kodni faqat 1 marta ishlatadi.
+function promoKey(c) { return String(c || '').trim().toUpperCase().replace(/\s+/g, ''); }
+function promoFind(code) { var k = promoKey(code); return k ? rows('Promos').filter(function (p) { return promoKey(p.code) === k; })[0] || null : null; }
+function promoPrice(price, pr) {
+  var v = num(pr.value), p = pr.kind === 'sum' ? price - v : price * (100 - Math.min(100, v)) / 100;
+  return Math.max(0, Math.round(p / 100) * 100);
+}
+function promoLeft(pr) { return num(pr.maxUses) > 0 ? Math.max(0, num(pr.maxUses) - num(pr.used)) : -1; }
+/** Kod ishlatsa bo'ladimi — bo'lmasa sababini aytib xato beradi */
+function promoUsable(code, userId) {
+  var pr = promoFind(code);
+  if (!pr || pr.status === 'off') fail("Bunday promokod topilmadi.");
+  if (pr.expires && Date.parse(pr.expires) < Date.now()) fail("Promokod muddati tugagan.");
+  var pays = rows('Payments'), k = promoKey(pr.code);
+  if (pays.some(function (p) { return p.userId === userId && p.status === 'paid' && promoKey(p.promo) === k; })) fail("Siz bu promokoddan allaqachon foydalangansiz.");
+  if (num(pr.maxUses) > 0) {
+    // boshqalar hozir to'layotgan (2 soat ichida ochilgan) to'lovlar ham joyni band qiladi
+    var busy = pays.filter(function (p) { return p.status === 'pending' && p.userId !== userId && promoKey(p.promo) === k && Date.now() - (Date.parse(p.createdAt) || 0) < 2 * 36e5; }).length;
+    if (num(pr.used) + busy >= num(pr.maxUses)) fail(num(pr.used) >= num(pr.maxUses) ? "Bu promokod ishlatib bo'lingan." : "Bu promokod hozir band. Birozdan so'ng urinib ko'ring.");
+  }
+  return pr;
+}
+function apiPromoCheck(req, u) {
+  if (limited('promo:' + u.id, 20, 3600)) fail("Juda ko'p urinish. Birozdan so'ng qayta urinib ko'ring.");
+  var pr = promoUsable(req.code, u.id), out = { ok: true, code: pr.code, kind: pr.kind || 'percent', value: num(pr.value), expires: pr.expires || '', prices: {} };
+  plansList().forEach(function (p) { out.prices[p.id] = promoPrice(p.price, pr); });
+  return out;
+}
+function promoView(p) {
+  return { code: p.code, kind: p.kind || 'percent', value: num(p.value), maxUses: num(p.maxUses), used: num(p.used), left: promoLeft(p), expires: p.expires || '',
+    expired: !!p.expires && Date.parse(p.expires) < Date.now(), source: p.source || 'manual', note: p.note || '', status: p.status || 'on', createdAt: p.createdAt };
+}
+function aPromos() {
+  var list = rows('Promos').slice().reverse();
+  var st = { all: list.length, active: 0, used: 0, expired: 0 };
+  list.forEach(function (p) { var v = promoView(p); if (v.expired) st.expired++; else if (v.left === 0) st.used++; else if (v.status !== 'off') st.active++; });
+  return { ok: true, stats: st, items: list.slice(0, 1000).map(promoView), refs: aRefs().top };
+}
+function promoClean(o, need) {
+  var kind = o.kind === 'sum' ? 'sum' : 'percent', value = Math.round(num(o.value));
+  if (kind === 'percent' && (value < 1 || value > 100)) fail("Chegirma 1% dan 100% gacha bo'lsin.");
+  if (kind === 'sum' && value < 1000) fail("Chegirma summasi kamida 1 000 so'm bo'lsin.");
+  var exp = '';
+  if (o.expires) { var t = Date.parse(o.expires); if (!t) fail("Muddat noto'g'ri."); if (need && t < Date.now()) fail("Muddat o'tib ketgan sana bo'lmasin."); exp = new Date(t).toISOString(); }
+  return { kind: kind, value: String(value), expires: exp };
+}
+function aPromoSave(req) {
+  var code = String(req.code || '').trim().replace(/\s+/g, '');
+  if (!/^[A-Za-z0-9А-Яа-яЁёЎўҚқҒғҲҳ_-]{3,40}$/.test(code)) fail("Promokod 3–40 ta harf yoki raqamdan iborat bo'lsin (bo'sh joysiz).");
+  var c = promoClean(req, !req.edit), max = Math.max(0, Math.round(num(req.maxUses)));
+  if (!req.unlimited && max < 1) fail("Nechta odam ishlata olishini kiriting.");
+  return withLock(function () {
+    var old = promoFind(code);
+    if (old && !req.edit) fail("Bu promokod allaqachon bor.");
+    if (old) {
+      old.kind = c.kind; old.value = c.value; old.expires = c.expires; old.maxUses = req.unlimited ? '0' : String(max); old.note = clip(req.note, 200);
+      if (req.status === 'on' || req.status === 'off') old.status = req.status;
+      save('Promos', old); return { ok: true, promo: promoView(old) };
+    }
+    return { ok: true, promo: promoView(insert('Promos', { code: code, kind: c.kind, value: c.value, maxUses: req.unlimited ? '0' : String(max), used: '0', expires: c.expires,
+      source: 'manual', note: clip(req.note, 200), status: 'on', createdAt: iso() })) };
+  });
+}
+/** Exceldan: [{code, expires?}] — har biri 1 marta ishlatiladi. Bazada bori o'tkaziladi. */
+function aPromoImport(req) {
+  var list = Array.isArray(req.codes) ? req.codes : [];
+  if (!list.length) fail("Faylda promokod topilmadi.");
+  if (list.length > 5000) fail("Bir martada ko'pi bilan 5000 ta kod.");
+  var c = promoClean(req, true), note = clip(req.note, 200), t = iso();
+  return withLock(function () {
+    var have = {}; rows('Promos').forEach(function (p) { have[promoKey(p.code)] = 1; });
+    var out = [], dup = 0, bad = 0, past = 0;
+    list.forEach(function (x) {
+      var code = String(x && x.code || '').trim().replace(/\s+/g, ''), k = promoKey(code);
+      if (!/^[A-Za-z0-9А-Яа-яЁёЎўҚқҒғҲҳ_-]{3,40}$/.test(code)) { bad++; return; }
+      if (have[k]) { dup++; return; }
+      var exp = c.expires;
+      if (x.expires) { var e = Date.parse(x.expires); if (e) exp = new Date(e).toISOString(); }
+      if (exp && Date.parse(exp) < Date.now()) { past++; return; }
+      have[k] = 1;
+      out.push(rowValues('Promos', { code: code, kind: c.kind, value: c.value, maxUses: '1', used: '0', expires: exp, source: 'excel', note: note, status: 'on', createdAt: t }));
+    });
+    if (out.length) { var sh = sheet('Promos'); sh.getRange(sh.getLastRow() + 1, 1, out.length, SHEETS.Promos.length).setValues(out); delete MEMO.Promos; }
+    return { ok: true, added: out.length, dup: dup, bad: bad, past: past };
+  });
+}
+function aPromoDel(req) {
+  return withLock(function () {
+    var codes = [].concat(req.codes || req.code || []), n = 0;
+    var list = rows('Promos'), want = {}; codes.forEach(function (c) { want[promoKey(c)] = 1; });
+    for (var i = list.length - 1; i >= 0; i--) if (want[promoKey(list[i].code)]) { sheet('Promos').deleteRow(list[i]._row); n++; }
+    delete MEMO.Promos;
+    return { ok: true, deleted: n };
+  });
 }
 
 // ======================= AVTO-SMS (o'z SIM kartangizdan) =======================

@@ -260,8 +260,8 @@ with sync_playwright() as p:
     ap.goto(BASE + "/app.html#kurslar"); ap.wait_for_timeout(1000)
     check("app: courses locked without premium", ap.locator(".lockbar").count() == 1)
     ap.screenshot(path=f"{OUT}/15-app-kurslar.png")
-    a.goto(BASE + "/admin.html#takliflar"); a.wait_for_timeout(1000)
-    check("admin: referral stats", ref_code in a.locator("table").inner_text())
+    a.goto(BASE + "/admin.html#promokodlar"); a.wait_for_timeout(1200)
+    check("admin: referral stats", ref_code in a.locator("#content").inner_text())
 
     # chiqish
     pg.goto(BASE + "/kabinet.html#profil"); pg.wait_for_timeout(900)

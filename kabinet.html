@@ -289,6 +289,18 @@
   .k-linkrow:hover { border-color: var(--k-blue); color: var(--k-ink); }
   .k-linkrow i { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: #fff; font-style: normal; flex: none; }
   .k-linkrow .ms.go { margin-left: auto; }
+  button.k-linkrow { width: 100%; background: var(--k-card); font: inherit; font-weight: 600; cursor: pointer; text-align: left; }
+  button.k-linkrow[aria-pressed=true] { border-color: var(--k-blue); background: var(--k-soft); }
+  button.k-linkrow .ms.go { color: var(--k-blue); opacity: 0; }
+  button.k-linkrow[aria-pressed=true] .ms.go { opacity: 1; }
+  .k-idea-ta { width: 100%; min-height: 120px; padding: 12px 14px; border: 1.5px solid var(--k-line); border-radius: 14px; background: var(--k-card); font: 500 16px Inter, system-ui; color: var(--k-ink); resize: vertical; }
+  .k-idea-ta:focus { outline: none; border-color: var(--k-blue); }
+  .k-idea { padding: 14px 0; border-top: 1px solid var(--k-line); display: flex; flex-direction: column; gap: 6px; }
+  .k-idea p { margin: 0; white-space: pre-line; line-height: 1.5; }
+  .k-idea .rep { border-left: 3px solid var(--k-blue); padding: 8px 12px; background: var(--k-soft); border-radius: 0 12px 12px 0; font-size: 14.5px; }
+  .k-promo { display: flex; gap: 8px; margin-top: 14px; }
+  .k-promo input { flex: 1; height: 46px; padding: 0 14px; border: 1.5px solid var(--k-line); border-radius: 12px; background: var(--k-card); font: 600 15px Inter, system-ui; color: var(--k-ink); text-transform: uppercase; min-width: 0; }
+  .k-promo input:focus { outline: none; border-color: var(--k-blue); }
   .k-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
   .k-chips button { border: 1.5px solid var(--k-line); background: var(--k-card); border-radius: 999px; padding: 8px 16px; font: 600 14px Inter, system-ui; color: var(--k-ink2); cursor: pointer; }
   .k-chips button[aria-pressed="true"] { background: var(--k-blue); border-color: var(--k-blue); color: #fff; }
@@ -874,12 +886,12 @@
 
   function checkout(r, name, pick) {
     const st = set(), tc = r.mode === 'tezcheck', live = r.mode === 'live', hasCard = !!String(st.card_number || '').replace(/\D/g, '');
-    let months = PERIOD, method = tc ? 'tezcheck' : live ? (st.payme_merchant_id ? 'payme' : 'click') : 'card';
+    let months = PERIOD, method = tc ? 'tezcheck' : live ? (st.payme_merchant_id ? 'payme' : 'click') : 'card', promo = null, pcode = '';
     const m = modal(`<div class="k-mh"><h2>Obunani rasmiylashtirish</h2><button class="k-x" type="button" data-close aria-label="Yopish">${ms('close')}</button></div><div id="ck"></div>`);
     m.el.classList.add('k-mod');
     const box = m.el.querySelector('#ck');
     const draw = () => {
-      const p = pick(name, months), yearly = r.plans.some(x => x.name === name && x.months > 1) && r.plans.some(x => x.name === name && x.months === 1);
+      const p0 = pick(name, months), p = promo && promo.prices[p0.id] !== undefined ? Object.assign({}, p0, { price: promo.prices[p0.id], oldPrice: p0.oldPrice > p0.price ? p0.oldPrice : p0.price }) : p0, yearly = r.plans.some(x => x.name === name && x.months > 1) && r.plans.some(x => x.name === name && x.months === 1);
       const disc = p.oldPrice > p.price ? p.oldPrice - p.price : 0;
       const methods = tc ? [['tezcheck', 'Onlayn to\'lov<small>Click · Payme · Uzum · Uzcard/Humo</small>'], hasCard && ['card', 'Kartaga o\'tkazma']].filter(Boolean)
         : live ? [st.payme_merchant_id && ['payme', 'Payme'], st.click_service_id && ['click', 'click']].filter(Boolean) : [['card', hasCard ? 'Kartaga o\'tkazma' : 'Admin orqali']];
@@ -887,18 +899,24 @@
       box.innerHTML = `<div class="k-sel"><i><img src="assets/img/vector-logo-white.png" alt=""></i><div><b>Siz ${esc(p.name)} tarifini sotib olyapsiz</b><small>Tarif amal qilish muddati: ${p.months} oy</small></div></div>
         ${yearly ? `<div class="k-seg2"><button type="button" data-m="1" aria-pressed="${p.months === 1}">Oylik</button><button type="button" data-m="12" aria-pressed="${p.months > 1}">Yillik</button></div>` : ''}
         <div class="k-sum"><div class="r"><span>Obuna turi:</span><b>${p.months > 1 ? 'Yillik' : 'Oylik'}</b></div><div class="r"><span>To'lov summasi:</span><b>${fmt(p.oldPrice > p.price ? p.oldPrice : p.price)} UZS</b></div>
-          <div class="r"><span>Chegirma</span><span class="k-badge gn">${sum(disc)} UZS</span></div><div class="r tot"><b style="font-size:17px;color:var(--k-ink)">Jami to'lovga:</b><b>${fmt(p.price)} UZS</b></div></div>
+          <div class="r"><span>Chegirma${promo ? ` <span class="k-badge gn" style="padding:2px 8px">${esc(promo.code)}</span>` : ''}</span><span class="k-badge gn">${sum(disc)} UZS</span></div><div class="r tot"><b style="font-size:17px;color:var(--k-ink)">Jami to'lovga:</b><b>${fmt(p.price)} UZS</b></div></div>
+        <form class="k-promo" id="pmF">${promo ? `<input value="${esc(promo.code)}" readonly aria-label="Promokod"><button class="k-btn ln sm" type="button" id="pmX">Olib tashlash</button>` : `<input name="c" value="${esc(pcode)}" placeholder="Promokod (bo'lsa)" aria-label="Promokod" autocomplete="off"><button class="k-btn ln sm" id="pmGo">Qo'llash</button>`}</form>
         <div class="k-pm-h">To'lov usulini tanlang</div>
         <div class="k-pm">${methods.map(([k, t]) => `<button type="button" class="${k}" data-pv="${k}" aria-pressed="${k === method}">${t}</button>`).join('') || '<p class="muted">To\'lov usullari hali ulanmagan.</p>'}</div>
         <div class="k-mact"><button class="k-btn bl" id="goPay" ${methods.length ? '' : 'disabled'}>Obuna bo'lish</button><button class="k-btn ln" data-close type="button">Bekor qilish</button></div>`;
       box.querySelectorAll('[data-close]').forEach(b => b.onclick = m.close);
       box.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { months = Number(b.dataset.m); draw(); });
       box.querySelectorAll('[data-pv]').forEach(b => b.onclick = () => { method = b.dataset.pv; draw(); });
+      const pf = $('#pmF');
+      if (promo) $('#pmX').onclick = () => { promo = null; draw(); };
+      else pf.onsubmit = e => { e.preventDefault(); pcode = pf.c.value.trim(); if (!pcode) return;
+        busy($('#pmGo'), () => call('promo.check', { code: pcode })).then(x => { promo = x; toast(`Promokod qo'llandi: −${x.kind === 'sum' ? sum(x.value) + " so'm" : x.value + '%'}`, 'success'); draw(); }).catch(err => toast(err.message, 'error')); };
       $('#goPay').onclick = e => {
-        if (method === 'card' && hasCard) return cardStep(p);
+        if (method === 'card' && hasCard && p.price > 0) return cardStep(p);
         busy(e.currentTarget, async () => {
-          const res = await call('pay.create', { planId: p.id, provider: method });
+          const res = await call('pay.create', { planId: p.id, provider: method, promo: promo ? promo.code : '' });
           drop('payments');
+          if (res.free) { drop('plans', 'courses', 'me'); if (res.user) { ME = res.user; renderMe(); } m.close(); toast("Promokod bilan Premium ochildi! 🎉", 'success'); return; }
           if (res.payment.provider === 'tezcheck') { if (!res.url) throw new Error("To'lov havolasi olinmadi. Qayta urinib ko'ring."); location.href = res.url; return; }
           if (res.mode !== 'live') { m.close(); toast("So'rov yuborildi. Admin tasdiqlashini kuting.", 'success'); return; }
           const pay = res.payment, ret = st.return_url || (location.origin + location.pathname + '#premium');
@@ -927,7 +945,7 @@
       $('#paid').onclick = e => {
         if (!img) return toast("Avval to'lov chekining rasmini yuklang.", 'error');
         busy(e.currentTarget, async () => {
-          const res = await call('pay.create', { planId: p.id, provider: 'test' });
+          const res = await call('pay.create', { planId: p.id, provider: 'test', promo: promo ? promo.code : '' });
           await call('pay.receipt', { id: res.payment.id, image: img }); drop('payments');
           m.close();
           modal(`<div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px"><img src="assets/img/kiber/happy.webp" alt="" style="width:140px"><h2>Rahmat! Chek qabul qilindi</h2><p class="muted">Admin to'lovni tekshirib tasdiqlagach, Premium darhol ochiladi${ME && ME.tg ? ' va Telegram botga xabar keladi' : ''}.</p><button class="k-btn bl sm" data-close>Yaxshi</button></div>`);
@@ -1238,11 +1256,28 @@
     const ap = $('#rfAp'); if (ap) ap.onsubmit = e => { e.preventDefault(); busy(ap.querySelector('button'), async () => { const x = await call('ref.apply', { code: ap.code.value }); drop('ref', 'me'); ME = x.user; toast(`Kod qo'llandi: birinchi oyga ${x.discount}% chegirma`, 'success'); secRef(box); }).catch(x => toast(x.message, 'error')); };
   }
 
-  function secIdea(box) {
-    const tg = 'https://t.me/' + tgName();
-    box.innerHTML = `<h1 class="k-h1" style="margin-bottom:18px">Bizga taklifingiz</h1><div class="k-card k-pad"><p style="margin:0 0 6px;font-size:18px;font-weight:500">Qaysi mavzuda taklif yuborasiz?</p>
-      ${[['Rahbariyatga murojaat', 'campaign', '#1E63F0'], ['Texnik muammo yoki xatolik', 'bug_report', '#E5484D'], ['Hamkorlik va reklama', 'handshake', '#FF8A00']].map(([t, i, bg]) => `<a class="k-linkrow" href="${tg}" target="_blank" rel="noopener"><i style="background:${bg}">${ms(i, 1)}</i>${t}<span class="ms go">north_east</span></a>`).join('')}
-      <p class="k-sub" style="margin-top:14px">Xabaringiz Telegram orqali @${esc(tgName())} ga yetib boradi.</p></div>`;
+  const IDEA_TO = [['director', 'Direktorga', 'Rahbariyatga murojaat, taklif yoki shikoyat', 'campaign', '#1E63F0'], ['dev', 'Dasturchiga', 'Saytdagi xatolik yoki texnik muammo', 'bug_report', '#E5484D'], ['marketing', 'Marketingga', 'Hamkorlik, reklama va aksiyalar', 'handshake', '#FF8A00']];
+  async function secIdea(box) {
+    let to = '';
+    box.innerHTML = `<h1 class="k-h1" style="margin-bottom:18px">Bizga taklifingiz</h1><form class="k-card k-pad" id="idf"><p style="margin:0 0 6px;font-size:18px;font-weight:500">Kimga yozmoqchisiz?</p>
+      ${IDEA_TO.map(([k, t, d, i, bg]) => `<button type="button" class="k-linkrow" data-to="${k}" aria-pressed="false"><i style="background:${bg}">${ms(i, 1)}</i><span style="display:flex;flex-direction:column"><span>${t}</span><small class="muted" style="font-weight:500">${d}</small></span><span class="ms go">check_circle</span></button>`).join('')}
+      <textarea class="k-idea-ta" name="text" maxlength="2000" placeholder="Taklif yoki shikoyatingizni yozing..." style="margin-top:14px" required></textarea>
+      <div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="k-btn bl" id="idGo">Yuborish</button></div></form>
+      <div class="k-card k-pad k-sec" id="idL" hidden><h2 style="margin:0 0 4px;font-size:18px;font-weight:800">Yuborgan xabarlaringiz</h2><div id="idI"></div></div>`;
+    const f = $('#idf');
+    f.querySelectorAll('[data-to]').forEach(b => b.onclick = () => { to = b.dataset.to; f.querySelectorAll('[data-to]').forEach(x => x.setAttribute('aria-pressed', x === b)); f.text.focus(); });
+    const list = async () => {
+      const r = await call('ideas').catch(() => null); if (!r || !$('#idL')) return;
+      $('#idL').hidden = !r.items.length;
+      $('#idI').innerHTML = r.items.map(x => `<div class="k-idea"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(x.toLabel.split(' (')[0])}ga</b><span class="k-badge ${x.status === 'done' ? 'gn' : ''}">${x.status === 'done' ? 'Javob berildi' : x.status === 'seen' ? "Ko'rildi" : 'Yuborildi'}</span></div>
+        <small class="muted">${dateTime(x.createdAt)}</small><p>${esc(x.text)}</p>${x.reply ? `<div class="rep"><b>Javob:</b> ${esc(x.reply)}</div>` : ''}</div>`).join('');
+    };
+    f.onsubmit = e => {
+      e.preventDefault();
+      if (!to) return toast('Kimga yozayotganingizni tanlang.', 'error');
+      busy($('#idGo'), () => call('idea.send', { to, text: f.text.value })).then(() => { toast("Rahmat! Taklifingiz yuborildi.", 'success'); f.text.value = ''; list(); }).catch(err => toast(err.message, 'error'));
+    };
+    list();
   }
 
   function secHelp(box) {
