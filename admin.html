@@ -182,6 +182,16 @@
   .chat-msgs .bub small { font-weight: 700; font-size: 11px; opacity: .8; } .chat-msgs .bub p { margin: 2px 0; white-space: pre-wrap; word-break: break-word; } .chat-msgs .bub time { font-size: 10px; opacity: .6; }
   .chat-in { display: flex; gap: 10px; padding: 12px; border-top: 1px solid rgba(127,127,127,.2); align-items: flex-end; } .chat-in textarea { flex: 1; min-height: 46px; }
   @media (max-width: 860px) { .chat-wrap { grid-template-columns: 1fr; } .chat-pane { height: 60vh; } }
+  .ttabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+  .ttabs button { height: 38px; padding: 0 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.04); color: var(--ink-2); font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+  .ttabs button[aria-pressed=true] { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .ttabs .n { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: #E5484D; color: #fff; font-size: 12px; display: inline-grid; place-items: center; }
+  .idea { padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
+  .idea.new { border-color: rgba(91,155,255,.5); }
+  .idea p { margin: 0; white-space: pre-line; line-height: 1.5; }
+  .idea .rep { border-left: 3px solid var(--blue); padding: 6px 10px; background: rgba(91,155,255,.08); border-radius: 0 10px 10px 0; font-size: 14px; }
+  .pr-code { font-family: ui-monospace, monospace; font-weight: 700; letter-spacing: .5px; }
+  .sms-stats.s3 { grid-template-columns: repeat(4, 1fr); margin-bottom: 16px; }
 </style>
 </head>
 <body>
@@ -267,7 +277,7 @@
 
   // ================= QOBIQ =================
   const NAV = [['panel', 'Bosh panel', 'chart'], ['oquvchilar', "O'quvchilar", 'users'], ['tolovlar', "To'lovlar", 'card'], ['kurslar', 'Kurslar va darslar', 'book'],
-    ['dokon', "Do'kon", 'shop'], ['buyurtmalar', 'Buyurtmalar', 'box'], ['coinlar', 'Coinlar tarixi', 'coin'], ['arizalar', 'Sardor arizalari', 'users'], ['donatlar', 'Donatlar', 'coin'], ['izohlar', 'Izohlar', 'star'], ['chat', 'Kurs chati', 'tg'], ['sertifikatlar', 'Sertifikatlar', 'trophy'], ['takliflar', 'Takliflar (promokod)', 'star'], ['xabar', 'Telegram xabar', 'tg'], ['sms', 'Avto-SMS', 'phone'], ['xavfsizlik', 'Xavfsizlik', 'shield'], ['tariflar', 'Tariflar', 'star'], ['sozlamalar', 'Sozlamalar', 'settings']];
+    ['dokon', "Do'kon", 'shop'], ['buyurtmalar', 'Buyurtmalar', 'box'], ['coinlar', 'Coinlar tarixi', 'coin'], ['arizalar', 'Sardor arizalari', 'users'], ['donatlar', 'Donatlar', 'coin'], ['izohlar', 'Izohlar', 'star'], ['chat', 'Kurs chati', 'tg'], ['sertifikatlar', 'Sertifikatlar', 'trophy'], ['takliflar', 'Takliflar', 'star'], ['promokodlar', 'Promokodlar', 'gift'], ['xabar', 'Telegram xabar', 'tg'], ['sms', 'Avto-SMS', 'phone'], ['xavfsizlik', 'Xavfsizlik', 'shield'], ['tariflar', 'Tariflar', 'star'], ['sozlamalar', 'Sozlamalar', 'settings']];
   const GRP = { 0: 'Asosiy', 3: "Ta'lim va do'kon", 7: 'Jamoa', 10: 'Sozlash' };
   function shell() {
     root.innerHTML = `<div class="mbar"><button class="icon-btn" id="mb" aria-label="Menyu">${icon('menu')}</button><b>Vector Admin</b></div>
@@ -280,7 +290,7 @@
     document.getElementById('out').onclick = async e => { e.preventDefault(); try { await call('logout', { token: VX.adminToken() }); } catch (_) {} VX.setAdminToken(null); loginScreen(); };
     window.onhashchange = go; go();
   }
-  const pages = { panel: pPanel, oquvchilar: pUsers, tolovlar: pPayments, kurslar: pCourses, dokon: pProducts, buyurtmalar: pOrders, coinlar: pCoinLog, arizalar: pApps, donatlar: pDonations, izohlar: pReviews, chat: pChat, sertifikatlar: pCerts, takliflar: pRefs, xabar: pBroadcast, sms: pSms, xavfsizlik: pSecurity, tariflar: pPlans, sozlamalar: pSettings };
+  const pages = { panel: pPanel, oquvchilar: pUsers, tolovlar: pPayments, kurslar: pCourses, dokon: pProducts, buyurtmalar: pOrders, coinlar: pCoinLog, arizalar: pApps, donatlar: pDonations, izohlar: pReviews, chat: pChat, sertifikatlar: pCerts, takliflar: pIdeas, promokodlar: pPromos, xabar: pBroadcast, sms: pSms, xavfsizlik: pSecurity, tariflar: pPlans, sozlamalar: pSettings };
   async function go(silent) {
     const name = (location.hash.slice(1) || 'panel').split('/')[0], fn = pages[name] || pPanel;
     if (silent === true) {
@@ -720,12 +730,155 @@
     content.querySelectorAll('[data-ok],[data-no]').forEach(b => b.onclick = () => busy(b, () => call('a.donation', { id: b.dataset.ok || b.dataset.no, status: b.dataset.ok ? 'tasdiq' : 'bekor' })).then(() => { toast('Saqlandi', 'success'); pDonations(); }).catch(err => toast(err.message, 'error')));
   }
 
-  // ================= TAKLIFLAR =================
-  async function pRefs() {
-    const r = await call('a.refs');
-    content.innerHTML = head('Takliflar (promokod)', "Kim nechta do'stini olib kelgani. Do'st Premium olganda taklif qiluvchiga coin avtomatik beriladi (sozlamalar → «Do'stlarni taklif qilish»).") + `
-      <div class="table-wrap"><table class="t"><thead><tr><th>O'quvchi</th><th>Promokod</th><th>Ro'yxatdan o'tgan do'stlar</th><th>Premium olgan do'stlar</th></tr></thead><tbody>
-      ${r.top.map(x => `<tr><td><b>${esc(x.name || '—')}</b><div class="muted" style="font-size:12px">+998 ${esc(x.phone || '')}</div></td><td><code>${esc(x.code || '')}</code></td><td>${x.all}</td><td><b style="color:var(--green)">${x.paid}</b></td></tr>`).join('') || '<tr><td colspan="4" class="muted" style="text-align:center;padding:30px">Hali hech kim promokod orqali kelmagan</td></tr>'}</tbody></table></div>`;
+  // ================= TAKLIFLAR (o'quvchilardan) =================
+  let IDEA_TAB = 'all';
+  const IDEA_BG = { director: 'blue', dev: 'red', marketing: 'orange' };
+  async function pIdeas() {
+    const r = await call('a.ideas');
+    const tabs = [['all', 'Hammasi', r.items.filter(x => x.status === 'new').length], ...Object.keys(r.to).map(k => [k, r.to[k].split(' (')[0], r.counts[k].new])];
+    const list = r.items.filter(x => IDEA_TAB === 'all' || x.to === IDEA_TAB);
+    content.innerHTML = head('Takliflar', "O'quvchilar taklif yozganda kimga ekanini tanlaydi: direktor, dasturchi yoki marketing. Yangi taklif Telegram'ga ham keladi.") + `
+      <div class="ttabs">${tabs.map(([k, t, n]) => `<button type="button" data-t="${k}" aria-pressed="${k === IDEA_TAB}">${esc(t)}${n ? `<span class="n">${n}</span>` : ''}</button>`).join('')}</div>
+      <div class="stack" style="gap:10px">${list.map(x => `<div class="card idea ${x.status === 'new' ? 'new' : ''}">
+        <div class="row between wrap-row" style="gap:8px"><div><b>${esc(x.name)}</b> <span class="muted" style="font-size:13px">+998 ${esc(x.phone)} · ${secWhen(x.createdAt)}</span></div>
+          <div class="row" style="gap:6px"><span class="badge ${IDEA_BG[x.to] || 'gray'}">${esc(x.toLabel.split(' (')[0])}ga</span><span class="badge ${x.status === 'done' ? 'green' : x.status === 'seen' ? 'gray' : 'blue'}">${x.status === 'done' ? 'Hal qilindi' : x.status === 'seen' ? "Ko'rildi" : 'Yangi'}</span></div></div>
+        <p>${esc(x.text)}</p>${x.reply ? `<div class="rep"><b>Javob:</b> ${esc(x.reply)}</div>` : ''}
+        <div class="row wrap-row" style="gap:6px"><button class="btn btn-primary btn-sm" data-rep="${esc(x.id)}">${x.reply ? 'Javobni tahrirlash' : 'Javob yozish'}</button>
+          ${x.status !== 'done' ? `<button class="btn btn-soft btn-sm" data-st="done" data-id="${esc(x.id)}">Hal qilindi</button>` : `<button class="btn btn-ghost btn-sm" data-st="new" data-id="${esc(x.id)}">Qayta ochish</button>`}
+          ${x.status === 'new' ? `<button class="btn btn-ghost btn-sm" data-st="seen" data-id="${esc(x.id)}">Ko'rildi</button>` : ''}
+          <select class="select" data-mv="${esc(x.id)}" style="height:32px;width:auto;font-size:13px">${Object.keys(r.to).map(k => `<option value="${k}" ${k === x.to ? 'selected' : ''}>→ ${esc(r.to[k].split(' (')[0])}</option>`).join('')}</select></div></div>`).join('')
+        || '<div class="card pad muted" style="text-align:center;padding:40px">Bu bo\'limda hali taklif yo\'q</div>'}</div>`;
+    content.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { IDEA_TAB = b.dataset.t; pIdeas(); });
+    content.querySelectorAll('[data-st]').forEach(b => b.onclick = () => busy(b, () => call('a.idea.set', { id: b.dataset.id, status: b.dataset.st })).then(pIdeas).catch(err => toast(err.message, 'error')));
+    content.querySelectorAll('[data-mv]').forEach(sl => sl.onchange = () => call('a.idea.set', { id: sl.dataset.mv, to: sl.value }).then(() => { toast("Bo'lim o'zgartirildi", 'success'); pIdeas(); }).catch(err => toast(err.message, 'error')));
+    content.querySelectorAll('[data-rep]').forEach(b => b.onclick = () => {
+      const x = r.items.find(i => i.id === b.dataset.rep);
+      const m = modal(`<h2>Javob yozish</h2><p class="muted" style="white-space:pre-line">${esc(x.text)}</p><form class="stack" id="rpf" style="margin-top:10px">
+        <label class="field"><span>Javob — o'quvchiga Telegram orqali boradi va kabinetida ko'rinadi</span><textarea class="textarea" name="t" rows="4" required>${esc(x.reply)}</textarea></label>
+        <div class="row" style="justify-content:flex-end"><button type="button" class="btn btn-plain" data-close>Bekor qilish</button><button class="btn btn-primary">Yuborish</button></div></form>`);
+      const f = m.el.querySelector('#rpf');
+      f.onsubmit = e => { e.preventDefault(); busy(f.querySelector('.btn-primary'), () => call('a.idea.set', { id: x.id, reply: f.t.value })).then(() => { toast('Javob yuborildi', 'success'); m.close(); pIdeas(); }).catch(err => toast(err.message, 'error')); };
+    });
+  }
+
+  // ================= PROMOKODLAR =================
+  const toLocal = iso => { if (!iso) return ''; const d = new Date(iso), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
+  const prWhen = iso => { const d = new Date(iso); return isNaN(d) ? '—' : d.toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
+  const prVal = x => x.kind === 'sum' ? money(x.value) : x.value + '%';
+  let PR_TAB = 'all', PR_Q = '';
+  async function pPromos() {
+    const r = await call('a.promos'), S = r.stats;
+    const state = x => x.status === 'off' ? ['gray', "O'chirilgan"] : x.expired ? ['red', 'Muddati tugagan'] : x.left === 0 ? ['gray', 'Ishlatilgan'] : ['green', 'Faol'];
+    const draw = () => {
+      const q = PR_Q.trim().toUpperCase();
+      const list = r.items.filter(x => (PR_TAB === 'all' || (PR_TAB === 'excel' ? x.source === 'excel' : PR_TAB === 'manual' ? x.source !== 'excel' : state(x)[1] === 'Faol')) && (!q || x.code.toUpperCase().includes(q) || (x.note || '').toUpperCase().includes(q)));
+      document.getElementById('prT').innerHTML = list.slice(0, 300).map(x => { const [c, t] = state(x); return `<tr><td><span class="pr-code">${esc(x.code)}</span>${x.note ? `<div class="muted" style="font-size:12px">${esc(x.note)}</div>` : ''}</td>
+        <td><b>${prVal(x)}</b></td><td>${x.maxUses ? `${x.used} / ${x.maxUses}` : `${x.used} / ∞`}</td><td style="white-space:nowrap">${x.expires ? prWhen(x.expires) : '<span class="muted">Muddatsiz</span>'}</td>
+        <td><span class="badge ${x.source === 'excel' ? 'blue' : 'gray'}">${x.source === 'excel' ? 'Excel' : "Qo'lda"}</span></td><td><span class="badge ${c}">${t}</span></td>
+        <td><div class="acts">${x.source !== 'excel' ? `<button class="btn btn-ghost btn-sm" data-ed="${esc(x.code)}">Tahrirlash</button>` : ''}<button class="btn btn-ghost btn-sm" data-del="${esc(x.code)}">O'chirish</button></div></td></tr>`; }).join('')
+        || '<tr><td colspan="7" class="muted" style="text-align:center;padding:30px">Promokod yo\'q</td></tr>';
+      document.getElementById('prN').textContent = list.length > 300 ? `${list.length} tadan 300 tasi ko'rsatildi — qidiruvdan foydalaning` : '';
+      content.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => promoModal(r.items.find(x => x.code === b.dataset.ed)));
+      content.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+        if (!await confirmBox(`«${b.dataset.del}» promokodi o'chirilsinmi?`, "O'chirish", true)) return;
+        busy(b, () => call('a.promo.del', { code: b.dataset.del })).then(() => { toast("O'chirildi", 'success'); pPromos(); }).catch(err => toast(err.message, 'error'));
+      });
+    };
+    content.innerHTML = head('Promokodlar', "Premium to'lovida chegirma beradi. Har bir o'quvchi bitta kodni faqat 1 marta ishlata oladi.",
+      `<div class="row" style="gap:8px"><button class="btn btn-soft" id="prX">${icon('box')} Exceldan yuklash</button><button class="btn btn-primary" id="prNew">${icon('plus')} Promokod yaratish</button></div>`) + `
+      <div class="sms-stats s3"><div><b>${S.all}</b><span>Jami</span></div><div><b style="color:var(--green)">${S.active}</b><span>Faol</span></div><div><b>${S.used}</b><span>Ishlatilgan</span></div><div><b>${S.expired}</b><span>Muddati tugagan</span></div></div>
+      <div class="row between wrap-row" style="gap:10px;margin-bottom:12px"><div class="ttabs" style="margin:0">${[['all', 'Hammasi'], ['active', 'Faol'], ['manual', "Qo'lda yaratilgan"], ['excel', 'Exceldan']].map(([k, t]) => `<button type="button" data-pt="${k}" aria-pressed="${k === PR_TAB}">${t}</button>`).join('')}</div>
+        <input class="input" id="prQ" placeholder="Kod bo'yicha qidirish" value="${esc(PR_Q)}" style="max-width:240px"></div>
+      <div class="table-wrap"><table class="t"><thead><tr><th>Promokod</th><th>Chegirma</th><th>Ishlatildi</th><th>Muddat</th><th>Manba</th><th>Holat</th><th></th></tr></thead><tbody id="prT"></tbody></table></div>
+      <p class="hint" id="prN"></p>
+      <h2 style="margin:28px 0 6px;font-size:18px">Do'st taklif kodlari</h2><p class="muted" style="margin:0 0 12px">Har bir o'quvchining shaxsiy kodi. Do'sti Premium olganda kod egasiga coin beriladi (Sozlamalar → «Do'stlarni taklif qilish»).</p>
+      <div class="table-wrap"><table class="t"><thead><tr><th>O'quvchi</th><th>Kod</th><th>Ro'yxatdan o'tgan do'stlar</th><th>Premium olgan do'stlar</th></tr></thead><tbody>
+      ${r.refs.map(x => `<tr><td><b>${esc(x.name || '—')}</b><div class="muted" style="font-size:12px">+998 ${esc(x.phone || '')}</div></td><td><code>${esc(x.code || '')}</code></td><td>${x.all}</td><td><b style="color:var(--green)">${x.paid}</b></td></tr>`).join('') || '<tr><td colspan="4" class="muted" style="text-align:center;padding:30px">Hali hech kim do\'st kodi orqali kelmagan</td></tr>'}</tbody></table></div>`;
+    content.querySelectorAll('[data-pt]').forEach(b => b.onclick = () => { PR_TAB = b.dataset.pt; content.querySelectorAll('[data-pt]').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); });
+    document.getElementById('prQ').oninput = e => { PR_Q = e.target.value; draw(); };
+    document.getElementById('prNew').onclick = () => promoModal();
+    document.getElementById('prX').onclick = () => promoImport();
+    draw();
+  }
+  /** Chegirma + muddat maydonlari (yaratish va Excel uchun umumiy) */
+  const prFields = (x = {}) => `<div class="grid2" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <label class="field"><span>Chegirma turi</span><select class="select" name="kind"><option value="percent" ${x.kind !== 'sum' ? 'selected' : ''}>Foiz (%)</option><option value="sum" ${x.kind === 'sum' ? 'selected' : ''}>Summa (so'm)</option></select></label>
+      <label class="field"><span>Chegirma miqdori</span><input class="input" name="value" type="number" min="1" required value="${x.value || ''}" placeholder="Masalan: 20"></label></div>
+    <div class="field"><span>Muddati</span><div class="row wrap-row" style="gap:16px;margin-top:4px">
+      <label class="sms-agree"><input type="radio" name="exp" value="no" ${x.expires ? '' : 'checked'}><span>Muddatsiz</span></label>
+      <label class="sms-agree"><input type="radio" name="exp" value="yes" ${x.expires ? 'checked' : ''}><span>Muddatli</span></label></div></div>
+    <label class="field" data-expd ${x.expires ? '' : 'hidden'}><span>Qachongacha amal qiladi (kun, oy, yil va soat)</span><input class="input" type="datetime-local" name="until" value="${toLocal(x.expires)}"></label>`;
+  const prBind = f => { const on = () => { f.querySelector('[data-expd]').hidden = f.exp.value !== 'yes'; f.until.required = f.exp.value === 'yes'; }; f.querySelectorAll('[name=exp]').forEach(i => i.onchange = on); on(); };
+  const prExp = f => f.exp.value === 'yes' ? new Date(f.until.value).toISOString() : '';
+  function promoModal(x) {
+    const edit = !!x; x = x || {};
+    const m = modal(`<h2>${edit ? 'Promokodni tahrirlash' : 'Promokod yaratish'}</h2><form class="stack" id="pmf" style="margin-top:12px" data-noalif>
+      <label class="field"><span>Promokod</span><input class="input pr-code" name="code" required maxlength="40" value="${esc(x.code || '')}" ${edit ? 'readonly' : ''} placeholder="Masalan: Yangiyil2027"></label>
+      ${prFields(x)}
+      <div class="field"><span>Nechta odam ishlata oladi</span><div class="row wrap-row" style="gap:12px;margin-top:4px;align-items:center">
+        <input class="input" name="max" type="number" min="1" value="${x.maxUses || ''}" placeholder="Masalan: 100" style="max-width:160px">
+        <label class="sms-agree"><input type="checkbox" name="unl" ${edit && !x.maxUses ? 'checked' : ''}><span>Cheklanmagan</span></label></div></div>
+      <label class="field"><span>Izoh (ixtiyoriy)</span><input class="input" name="note" maxlength="200" value="${esc(x.note || '')}" placeholder="Masalan: Yangi yil aksiyasi"></label>
+      ${edit ? `<label class="sms-agree"><input type="checkbox" name="on" ${x.status !== 'off' ? 'checked' : ''}><span>Faol</span></label>` : ''}
+      <div class="row" style="justify-content:flex-end"><button type="button" class="btn btn-plain" data-close>Bekor qilish</button><button class="btn btn-primary">Saqlash</button></div></form>`);
+    const f = m.el.querySelector('#pmf'); prBind(f);
+    const lim = () => { f.max.disabled = f.unl.checked; f.max.required = !f.unl.checked; }; f.unl.onchange = lim; lim();
+    f.onsubmit = e => { e.preventDefault();
+      busy(f.querySelector('.btn-primary'), () => call('a.promo.save', { edit, code: f.code.value, kind: f.kind.value, value: f.value.value, expires: prExp(f), maxUses: f.max.value, unlimited: f.unl.checked, note: f.note.value, status: edit ? (f.on.checked ? 'on' : 'off') : 'on' }))
+        .then(() => { toast('Saqlandi', 'success'); m.close(); pPromos(); }).catch(err => toast(err.message, 'error'));
+    };
+  }
+  /** Excel/CSV fayldan promokodlarni o'zi topadi: har qatordagi kodga o'xshash katak + (bo'lsa) sana */
+  const loadXLSX = () => window.XLSX ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'assets/js/vendor/xlsx.full.min.js'; sc.onload = ok; sc.onerror = () => no(new Error("Excel o'quvchi yuklanmadi. Internetni tekshiring.")); document.head.appendChild(sc); });
+  const HEAD_RX = /^(promo|promokod|promo ?code|kod|code|codes|kodlar|№|n|#|id|sana|muddat|date|expires?)$/i;
+  const DATE_RX = /^(\d{1,2})[./-](\d{1,2})[./-](\d{4})(?:[ T,]+(\d{1,2}):(\d{2}))?$/;
+  function parseCodes(rows) {
+    const out = [], seen = new Set();
+    rows.forEach(row => {
+      let code = '', exp = '';
+      (row || []).forEach(v => {
+        if (v instanceof Date && !isNaN(v)) { if (!exp) exp = v.toISOString(); return; }
+        const t = String(v == null ? '' : v).trim(); if (!t) return;
+        const d = t.match(DATE_RX) || t.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/);
+        if (d) { if (!exp) { const iso = /^\d{4}/.test(t) ? new Date(+d[1], d[2] - 1, +d[3], +(d[4] || 23), +(d[5] || (d[4] ? 0 : 59))) : new Date(+d[3], d[2] - 1, +d[1], +(d[4] || 23), +(d[5] || (d[4] ? 0 : 59))); if (!isNaN(iso)) exp = iso.toISOString(); } return; }
+        if (!code && !HEAD_RX.test(t) && /^[A-Za-z0-9А-Яа-яЁёЎўҚқҒғҲҳ_-]{3,40}$/.test(t.replace(/\s+/g, '')) && /[A-Za-zА-Яа-я0-9]/.test(t)) code = t.replace(/\s+/g, '');
+      });
+      if (code && !seen.has(code.toUpperCase())) { seen.add(code.toUpperCase()); out.push(exp ? { code, expires: exp } : { code }); }
+    });
+    return out;
+  }
+  function promoImport() {
+    let codes = [];
+    const m = modal(`<h2>Exceldan yuklash</h2><p class="muted">Excel (.xlsx, .xls) yoki CSV fayl. Promokodlarni o'zi topadi. Har bir kod faqat 1 marta ishlatiladi.</p>
+      <form class="stack" id="pxf" style="margin-top:12px" data-noalif>
+        <label class="field"><span>Fayl</span><input class="input" type="file" name="file" accept=".xlsx,.xls,.csv,.txt" required style="padding-top:9px"></label>
+        <div class="card pad" id="pxR" style="padding:12px 14px" hidden></div>
+        ${prFields()}
+        <label class="field"><span>Izoh (ixtiyoriy)</span><input class="input" name="note" maxlength="200" placeholder="Masalan: Hamkor do'kon uchun"></label>
+        <div class="row" style="justify-content:flex-end"><button type="button" class="btn btn-plain" data-close>Bekor qilish</button><button class="btn btn-primary" id="pxGo" disabled>Bazaga qo'shish</button></div></form>`);
+    const f = m.el.querySelector('#pxf'), out = m.el.querySelector('#pxR'), go = m.el.querySelector('#pxGo'); prBind(f);
+    f.file.onchange = async () => {
+      const file = f.file.files[0]; if (!file) return;
+      out.hidden = false; out.innerHTML = '<span class="muted">Fayl o\'qilmoqda…</span>'; go.disabled = true;
+      try {
+        let rows;
+        if (/\.(csv|txt)$/i.test(file.name)) rows = (await file.text()).split(/\r?\n/).map(l => l.split(/[;,\t]/));
+        else { await loadXLSX(); const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true }); rows = wb.SheetNames.flatMap(n => XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: '' })); }
+        codes = parseCodes(rows);
+        const dated = codes.filter(c => c.expires).length;
+        out.innerHTML = codes.length ? `<b style="font-size:18px">${codes.length} ta promokod topildi</b>
+          <div class="muted" style="font-size:13px;margin-top:4px">Namuna: ${codes.slice(0, 4).map(c => `<span class="pr-code">${esc(c.code)}</span>`).join(', ')}${codes.length > 4 ? ' …' : ''}</div>
+          ${dated ? `<div style="font-size:13px;margin-top:4px">📅 ${dated} tasida faylning o'zida muddat bor — o'sha sana olinadi. Qolganlariga pastdagi muddat qo'yiladi.</div>` : ''}` : '<b style="color:var(--red)">Faylda promokod topilmadi</b>';
+        go.disabled = !codes.length;
+      } catch (e) { out.innerHTML = `<b style="color:var(--red)">${esc(e.message)}</b>`; }
+    };
+    f.onsubmit = async e => {
+      e.preventDefault(); if (!codes.length) return;
+      if (!await confirmBox(`${codes.length} ta promokod bazaga qo'shilsinmi? Har biri 1 marta ishlatiladi.`, "Qo'shish")) return;
+      busy(go, () => call('a.promo.import', { codes, kind: f.kind.value, value: f.value.value, expires: prExp(f), note: f.note.value })).then(r => {
+        toast(`${r.added} ta qo'shildi${r.dup ? ` · ${r.dup} tasi bazada bor edi` : ''}${r.past ? ` · ${r.past} tasining muddati o'tgan` : ''}`, 'success'); m.close(); pPromos();
+      }).catch(err => toast(err.message, 'error'));
+    };
   }
 
   // ================= TELEGRAM XABAR =================

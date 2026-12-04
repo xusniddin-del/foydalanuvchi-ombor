@@ -901,15 +901,23 @@
     let pv = methods[0] && methods[0][0];
     const m = modal(`<div class="mh"><h2>Obunani rasmiylashtirish</h2><button class="mx" data-close aria-label="Yopish">${ic('x')}</button></div><div id="ck"></div>`);
     const box = m.el.querySelector('#ck');
+    const p0 = p; let promo = null, pcode = '';
     const step1 = () => {
-      box.innerHTML = `<div class="sumbox" style="margin-top:0"><div><span>Tarif:</span><b>${esc(p.name)} · ${p.months} oy</b></div>${p.oldPrice > p.price ? `<div><span>Chegirma:</span><b style="color:var(--a-green)">${som(p.oldPrice - p.price)}</b></div>` : ''}<div class="t"><span>Jami to'lovga:</span><b id="tot">${som(p.price)}</b></div></div>
-        ${!ME.refBy ? '' : `<p class="ok" style="margin-top:10px">Taklif kodi bilan birinchi oylik obunaga ${set().ref_discount || 20}% chegirma qo'llanadi.</p>`}
+      p = promo && promo.prices[p0.id] !== undefined ? Object.assign({}, p0, { price: promo.prices[p0.id], oldPrice: p0.oldPrice > p0.price ? p0.oldPrice : p0.price }) : p0;
+      box.innerHTML = `<div class="sumbox" style="margin-top:0"><div><span>Tarif:</span><b>${esc(p.name)} · ${p.months} oy</b></div>${p.oldPrice > p.price ? `<div><span>Chegirma${promo ? ' (' + esc(promo.code) + ')' : ''}:</span><b style="color:var(--a-green)">${som(p.oldPrice - p.price)}</b></div>` : ''}<div class="t"><span>Jami to'lovga:</span><b id="tot">${som(p.price)}</b></div></div>
+        <form id="pmF" style="display:flex;gap:8px;margin-top:12px">${promo ? `<input class="in" value="${esc(promo.code)}" readonly style="flex:1"><button class="btn ln" type="button" id="pmX" style="width:auto;padding:0 14px;height:46px;font-size:15px">Olib tashlash</button>` : `<input class="in" name="c" value="${esc(pcode)}" placeholder="Promokod (bo'lsa)" autocomplete="off" style="flex:1;text-transform:uppercase"><button class="btn ln" id="pmGo" style="width:auto;padding:0 14px;height:46px;font-size:15px">Qo'llash</button>`}</form>
+        ${promo || !ME.refBy ? '' : `<p class="ok" style="margin-top:10px">Taklif kodi bilan birinchi oylik obunaga ${set().ref_discount || 20}% chegirma qo'llanadi.</p>`}
         ${live ? `<p style="font-weight:700;margin:16px 0 0">To'lov usulini tanlang</p><div class="pm">${methods.map(([k, t]) => `<button type="button" class="${k}" data-v="${k}" aria-pressed="${k === pv}">${t}</button>`).join('')}</div>` : ''}
         <div style="display:flex;flex-direction:column;gap:10px;margin-top:16px"><button class="btn" id="pay">${live ? "To'lash" : card ? "Kartaga o'tkazish" : "To'lov so'rovini yuborish"}</button><button class="btn ln" data-close>Bekor qilish</button></div>`;
       box.querySelectorAll('[data-close]').forEach(b => b.onclick = m.close);
       box.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { pv = b.dataset.v; box.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+      const pf = box.querySelector('#pmF');
+      if (promo) box.querySelector('#pmX').onclick = () => { promo = null; step1(); };
+      else pf.onsubmit = e => { e.preventDefault(); pcode = pf.c.value.trim(); if (!pcode) return;
+        busy(box.querySelector('#pmGo'), () => VX.call('promo.check', { code: pcode })).then(x => { promo = x; toast("Promokod qo'llandi", 'success'); step1(); }).catch(err => toast(err.message, 'error')); };
       box.querySelector('#pay').onclick = e => busy(e.currentTarget, async () => {
-        const res = await VX.call('pay.create', { planId: p.id, provider: live ? (pv === 'card' ? 'test' : pv) : 'test', from: 'app' }); drop('payments');
+        const res = await VX.call('pay.create', { planId: p.id, provider: live ? (pv === 'card' ? 'test' : pv) : 'test', from: 'app', promo: promo ? promo.code : '' }); drop('payments');
+        if (res.free) { drop('plans', 'courses', 'me'); if (res.user) setMe(res.user); m.close(); toast("Promokod bilan Premium ochildi! 🎉", 'success'); route(); return; }
         const pay = res.payment;
         if (pay.provider === 'tezcheck') { if (!res.url) throw new Error("To'lov havolasi olinmadi. Qayta urinib ko'ring."); location.href = res.url; return; }
         if (res.mode === 'live') { const ret = st.return_url || (location.origin + location.pathname.replace(/[^/]*$/, '') + 'app.html#obuna');
@@ -1076,11 +1084,28 @@
       <p class="grp">Ijtimoiy tarmoqlarimiz</p>${links.map(([t, u, i, bg]) => `<a class="lnk" href="${esc(u)}" target="_blank" rel="noopener"><i class="b" style="background:${bg}">${ic(i, 1)}</i>${t}<span class="go">${ic('arrow-up-right')}</span></a>`).join('')}
       <p class="note" style="margin-top:18px">Versiya 1.0.0</p></div></div>`);
   };
-  R['taklif-yuborish'] = () => {
-    const tg = 'https://t.me/' + tgName();
-    show(`<div class="scr">${head('Bizga taklifingiz')}<div class="body nobar"><div class="card pad"><p style="margin:0 0 4px;font-size:16px">Qaysi bo'limga taklif yuborasiz</p>
-      ${[['Rahbarga murojaat', 'av-boss'], ['Dasturchiga murojaat', 'av-dev'], ['Marketingga murojaat', 'av-mkt']].map(([t, a]) => `<a class="lnk" href="${tg}" target="_blank" rel="noopener"><img src="assets/img/app/${a}.png" alt="">${t}<span class="go">${ic('arrow-up-right')}</span></a>`).join('')}
-      <p class="note" style="margin-top:12px">Xabaringiz Telegram orqali @${esc(tgName())} ga yetib boradi.</p></div></div></div>`);
+  R['taklif-yuborish'] = async () => {
+    let to = '';
+    const T = [['director', 'Direktorga', 'av-boss'], ['dev', 'Dasturchiga', 'av-dev'], ['marketing', 'Marketingga', 'av-mkt']];
+    show(`<div class="scr">${head('Bizga taklifingiz')}<div class="body nobar"><form class="card pad" id="idf"><p style="margin:0 0 4px;font-size:16px">Kimga yozmoqchisiz?</p>
+      ${T.map(([k, t, a]) => `<button type="button" class="lnk" data-to="${k}" style="width:100%;font:inherit;font-weight:600;cursor:pointer"><img src="assets/img/app/${a}.png" alt="">${t}<span class="go" data-ck hidden>${ic('check-circle', 1)}</span></button>`).join('')}
+      <textarea class="in" name="text" maxlength="2000" rows="5" placeholder="Taklif yoki shikoyatingizni yozing..." style="margin-top:12px" required></textarea>
+      <button class="btn" id="idGo" style="margin-top:12px">Yuborish</button></form>
+      <div class="card pad" id="idL" style="margin-top:14px" hidden><b style="font-size:17px">Yuborgan xabarlaringiz</b><div id="idI"></div></div></div></div>`);
+    const f = app.querySelector('#idf');
+    f.querySelectorAll('[data-to]').forEach(b => b.onclick = () => { to = b.dataset.to; f.querySelectorAll('[data-to]').forEach(x => { const on = x === b; x.style.borderColor = on ? 'var(--a-blue, #1E63F0)' : ''; x.querySelector('[data-ck]').hidden = !on; }); });
+    const list = async () => {
+      const r = await VX.call('ideas').catch(() => null); const L = app.querySelector('#idL'); if (!r || !L) return;
+      L.hidden = !r.items.length;
+      app.querySelector('#idI').innerHTML = r.items.map(x => `<div style="padding:12px 0;border-top:1px solid #eee;margin-top:10px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(x.toLabel.split(' (')[0])}ga</b><small class="muted">${x.status === 'done' ? '✅ Javob berildi' : x.status === 'seen' ? "Ko'rildi" : 'Yuborildi'}</small></div>
+        <p style="margin:6px 0 0;white-space:pre-line">${esc(x.text)}</p>${x.reply ? `<p style="margin:8px 0 0;padding:8px 10px;border-left:3px solid #1E63F0;background:#EAF2FF;border-radius:0 10px 10px 0;white-space:pre-line"><b>Javob:</b> ${esc(x.reply)}</p>` : ''}</div>`).join('');
+    };
+    f.onsubmit = e => {
+      e.preventDefault();
+      if (!to) return toast('Kimga yozayotganingizni tanlang.', 'error');
+      busy(app.querySelector('#idGo'), () => VX.call('idea.send', { to, text: f.text.value })).then(() => { toast('Rahmat! Taklifingiz yuborildi.', 'success'); f.text.value = ''; list(); }).catch(err => toast(err.message, 'error'));
+    };
+    list();
   };
   R.yordam = () => {
     const s = set(), rate = s.coin_per_correct || 2, bc = s.birthday_coins || 50;
