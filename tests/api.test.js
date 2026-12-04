@@ -598,6 +598,10 @@ t('warmup fills public cache', !!g.cache.get('pub:n') && !!g.cache.get('set:n'))
   P({ action: 'a.promo.save', edit: true, code: 'BEPUL', kind: 'percent', value: 100, unlimited: true, status: 'off' });
   t('promo: disabled code refused', !call({ action: 'promo.check', token: u2, code: 'BEPUL' }).ok);
   t('promo: delete', P({ action: 'a.promo.del', code: 'EXA3' }).deleted === 1);
+  const sv = P({ action: 'a.promo.save', code: '@QISH-AKSIYA-2027', kind: 'percent', value: 50, maxUses: 50, expires: fut, note: 'Yangi yil aksiyasi' }); t('promo: any symbols allowed', sv.ok);
+  const u5 = call({ action: 'register', phone: '995550005', name: 'Belgi Test', password: 'parol123' }).token;
+  t('promo: exact with @', call({ action: 'promo.check', token: u5, code: '@qish-aksiya-2027' }).ok);
+  t('promo: without @ and dashes', call({ action: 'promo.check', token: u5, code: 'qish aksiya 2027' }).code === '@QISH-AKSIYA-2027');
 }
 
 // --- parol almashtirish ---

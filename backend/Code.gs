@@ -2069,7 +2069,19 @@ function siteUrl() { var u = String(settings().site_url || 'https://vectortalim.
 // Premium to'lovida chegirma. kind: 'percent' (%) yoki 'sum' (so'm). maxUses: 0 — cheksiz. expires: '' — muddatsiz.
 // Exceldan yuklanganlar — har biri 1 marta. Bitta o'quvchi bitta kodni faqat 1 marta ishlatadi.
 function promoKey(c) { return String(c || '').trim().toUpperCase().replace(/\s+/g, ''); }
-function promoFind(code) { var k = promoKey(code); return k ? rows('Promos').filter(function (p) { return promoKey(p.code) === k; })[0] || null : null; }
+/** faqat harf va raqamlar: «@YANGI-YIL-2027» = «yangi yil 2027» = «YANGIYIL2027» */
+function promoLoose(c) { return promoKey(c).replace(/[^0-9A-ZА-ЯЁЎҚҒҲ]/g, ''); }
+/** Promokod: istalgan belgi (@, -, #, nuqta, emoji...), 2–60 belgi. Bo'sh joylar olib tashlanadi. */
+function promoOk(code) { return code.length >= 2 && code.length <= 60 && !/[\u0000-\u001f]/.test(code); }
+function promoExact(code) { var k = promoKey(code); return k ? rows('Promos').filter(function (p) { return promoKey(p.code) === k; })[0] || null : null; }
+function promoFind(code) {
+  var k = promoKey(code); if (!k) return null;
+  var list = rows('Promos'), x = list.filter(function (p) { return promoKey(p.code) === k; })[0];
+  if (x) return x;
+  var l = promoLoose(code); if (l.length < 2) return null;
+  var m = list.filter(function (p) { return promoLoose(p.code) === l; });
+  return m.length === 1 ? m[0] : null;
+}
 function promoPrice(price, pr) {
   var v = num(pr.value), p = pr.kind === 'sum' ? price - v : price * (100 - Math.min(100, v)) / 100;
   return Math.max(0, Math.round(p / 100) * 100);
@@ -2115,11 +2127,11 @@ function promoClean(o, need) {
 }
 function aPromoSave(req) {
   var code = String(req.code || '').trim().replace(/\s+/g, '');
-  if (!/^[A-Za-z0-9А-Яа-яЁёЎўҚқҒғҲҳ_-]{3,40}$/.test(code)) fail("Promokod 3–40 ta harf yoki raqamdan iborat bo'lsin (bo'sh joysiz).");
+  if (!promoOk(code)) fail("Promokod 2 dan 60 tagacha belgi bo'lsin.");
   var c = promoClean(req, !req.edit), max = Math.max(0, Math.round(num(req.maxUses)));
   if (!req.unlimited && max < 1) fail("Nechta odam ishlata olishini kiriting.");
   return withLock(function () {
-    var old = promoFind(code);
+    var old = promoExact(code);
     if (old && !req.edit) fail("Bu promokod allaqachon bor.");
     if (old) {
       old.kind = c.kind; old.value = c.value; old.expires = c.expires; old.maxUses = req.unlimited ? '0' : String(max); old.note = clip(req.note, 200);
@@ -2141,7 +2153,7 @@ function aPromoImport(req) {
     var out = [], dup = 0, bad = 0, past = 0;
     list.forEach(function (x) {
       var code = String(x && x.code || '').trim().replace(/\s+/g, ''), k = promoKey(code);
-      if (!/^[A-Za-z0-9А-Яа-яЁёЎўҚқҒғҲҳ_-]{3,40}$/.test(code)) { bad++; return; }
+      if (!promoOk(code)) { bad++; return; }
       if (have[k]) { dup++; return; }
       var exp = c.expires;
       if (x.expires) { var e = Date.parse(x.expires); if (e) exp = new Date(e).toISOString(); }

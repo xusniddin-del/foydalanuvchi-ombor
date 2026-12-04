@@ -813,7 +813,7 @@
   function promoModal(x) {
     const edit = !!x; x = x || {};
     const m = modal(`<h2>${edit ? 'Promokodni tahrirlash' : 'Promokod yaratish'}</h2><form class="stack" id="pmf" style="margin-top:12px" data-noalif>
-      <label class="field"><span>Promokod</span><input class="input pr-code" name="code" required maxlength="40" value="${esc(x.code || '')}" ${edit ? 'readonly' : ''} placeholder="Masalan: Yangiyil2027"></label>
+      <label class="field"><span>Promokod</span><input class="input pr-code" name="code" required maxlength="60" value="${esc(x.code || '')}" ${edit ? 'readonly' : ''} placeholder="Masalan: Yangiyil2027"></label>
       ${prFields(x)}
       <div class="field"><span>Nechta odam ishlata oladi</span><div class="row wrap-row" style="gap:12px;margin-top:4px;align-items:center">
         <input class="input" name="max" type="number" min="1" value="${x.maxUses || ''}" placeholder="Masalan: 100" style="max-width:160px">
@@ -841,7 +841,7 @@
         const t = String(v == null ? '' : v).trim(); if (!t) return;
         const d = t.match(DATE_RX) || t.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/);
         if (d) { if (!exp) { const iso = /^\d{4}/.test(t) ? new Date(+d[1], d[2] - 1, +d[3], +(d[4] || 23), +(d[5] || (d[4] ? 0 : 59))) : new Date(+d[3], d[2] - 1, +d[1], +(d[4] || 23), +(d[5] || (d[4] ? 0 : 59))); if (!isNaN(iso)) exp = iso.toISOString(); } return; }
-        if (!code && !HEAD_RX.test(t) && /^[A-Za-z0-9А-Яа-яЁёЎўҚқҒғҲҳ_-]{3,40}$/.test(t.replace(/\s+/g, '')) && /[A-Za-zА-Яа-я0-9]/.test(t)) code = t.replace(/\s+/g, '');
+        if (!code && !HEAD_RX.test(t) && t.length <= 60 && /^\S{2,60}$/.test(t.replace(/\s+/g, '')) && /[A-Za-zА-Яа-я0-9]/.test(t)) code = t.replace(/\s+/g, '');
       });
       if (code && !seen.has(code.toUpperCase())) { seen.add(code.toUpperCase()); out.push(exp ? { code, expires: exp } : { code }); }
     });
