@@ -2430,15 +2430,17 @@ function aSmsCampaign(req) {
       if (!m) { bad++; return; }
       add(m[1].replace(/\D/g, ''), m[2].replace(/^[-–—:,\s]+/, ''));
     });
-  } else if (aud === 'lapsed' || aud === 'nopay') {
+  } else if (aud === 'all' || aud === 'active' || aud === 'lapsed' || aud === 'nopay') {
     users.forEach(function (u) {
       var end = Date.parse(u.subEnd) || 0;
-      if (aud === 'lapsed' ? (end && end < now) : !end) add(u.phone, u.name, u);
+      if (aud === 'all' || (aud === 'active' ? end > now : aud === 'lapsed' ? (end && end < now) : !end)) add(u.phone, u.name, u);
     });
   } else fail("Noma'lum auditoriya.");
-  // so'nggi 7 kunda kampaniya SMS'i olgan raqamlarga qayta yuborilmaydi
-  var recent = {}; rows('SmsQueue').forEach(function (q) { if (q.kind === 'campaign' && q.status !== 'cancelled' && num(q.createdAt) > now - 7 * 864e5) recent[q.phone] = 1; });
-  var before = list.length; list = list.filter(function (x) { return !recent[x.phone]; }); var recentN = before - list.length;
+  // xabar matni (ism bilan). Aynan shu xabar 7 kun ichida ketgan raqamga qayta yuborilmaydi (ikki marta bosib yuborilsa ham)
+  function bodyOf(x) { var b = text.replace(/\{ism\}/gi, smsFirst(x.name)).replace(/,\s*!/, '!').replace(/\s{2,}/g, ' ').trim(); return /^vector\b/i.test(b) ? b : 'Vector\n\n' + b; }
+  var recent = {}; rows('SmsQueue').forEach(function (q) { if (q.kind === 'campaign' && q.status !== 'cancelled' && num(q.createdAt) > now - 7 * 864e5) recent[q.phone + '|' + q.text] = 1; });
+  list.forEach(function (x) { x.body = bodyOf(x); });
+  var before = list.length; list = list.filter(function (x) { return !recent[x.phone + '|' + x.body]; }); var recentN = before - list.length;
   var gsm = !/[^\n\r\x20-\x7E]/.test(text), L = text.length + 12, parts = L <= (gsm ? 160 : 70) ? 1 : Math.ceil(L / (gsm ? 153 : 67));
   var res = { ok: true, total: list.length, bad: bad, dup: dup, skip: skip, recent: recentN, parts: parts, gsm: gsm, days: Math.ceil(list.length / Math.max(1, c.limit)) };
   if (req.dry || !list.length) return res;
@@ -2447,8 +2449,7 @@ function aSmsCampaign(req) {
   withLock(function () {
     var t = String(Date.now()), sh = sheet('SmsQueue'), head = SHEETS.SmsQueue, out = [];
     list.forEach(function (x, i) {
-      var nm = smsFirst(x.name), body = text.replace(/\{ism\}/gi, nm).replace(/,\s*!/, '!').replace(/\s{2,}/g, ' ').trim();
-      var o = { id: newId('S') + i, userId: x.userId, phone: x.phone, name: x.name, kind: 'campaign', ref: 'camp:' + cid, text: /^vector\b/i.test(body) ? body : 'Vector\n\n' + body,
+      var o = { id: newId('S') + i, userId: x.userId, phone: x.phone, name: x.name, kind: 'campaign', ref: 'camp:' + cid, text: x.body,
         source: 'campaign', status: 'queued', attempts: '0', error: '', createdAt: t, pickedAt: '', sentAt: '', deliveredAt: '', updatedAt: t };
       out.push(rowValues('SmsQueue', o));
     });
