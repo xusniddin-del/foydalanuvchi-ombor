@@ -1059,6 +1059,7 @@
     const m = modal(`<h2>Ommaviy xabar</h2><p class="muted">Eski va to'xtab qolgan mijozlarga eslatma. Kunlik chegara bo'yicha navbat bilan ketadi, muhim SMS'larni to'smaydi.</p>
       <form class="stack" id="cmf" style="margin-top:12px" data-noalif>
         <label class="field"><span>Kimlarga</span><select class="select" name="audience">
+          <option value="all">Hammaga (saytdagi barcha o'quvchilar)</option><option value="active">Premium obunachilarga</option>
           <option value="list">Raqamlarni o'zim kiritaman</option><option value="lapsed">Obunasi tugaganlar (saytdagi)</option><option value="nopay">Ro'yxatdan o'tib, to'lamaganlar</option></select></label>
         <label class="field" id="cmL"><span>Raqamlar — har qatorda bittadan (ism ixtiyoriy)</span><textarea class="textarea" name="phones" rows="6" placeholder="901234567 Aziz&#10;+998 91 765 43 21 Malika&#10;93 111 22 33"></textarea></label>
         <label class="sms-agree" id="cmS"><input type="checkbox" name="skip" checked><span>Saytda ro'yxatdan o'tganlarni o'tkazib yuborish</span></label>
@@ -1080,7 +1081,7 @@
       out.hidden = false;
       out.innerHTML = `<b style="font-size:18px">${r.total} ta raqamga ketadi</b><div class="muted" style="font-size:13px;margin-top:4px">${[
         r.bad && `${r.bad} ta noto'g'ri`, r.dup && `${r.dup} ta takror`, r.skip && `${r.skip} ta o'tkazildi`, r.recent && `${r.recent} tasi shu hafta olgan`].filter(Boolean).join(' · ') || 'Hammasi to\'g\'ri'}</div>
-        ${r.total ? `<div class="muted" style="font-size:13px">Jami ${r.total * r.parts} ta SMS · taxminan ${r.days} kunda (kunlik chegara bo'yicha)</div>` : ''}`;
+        ${r.total ? `<div class="muted" style="font-size:13px">Jami ${r.total * r.parts} ta SMS · ${r.days > 1 ? `<b style="color:var(--orange,#FF8A00)">taxminan ${r.days} kunda ketadi</b> — bugun hammasi ketishi uchun Avto-SMS sozlamasida kunlik chegarani oshiring` : 'bugun ketadi'}</div>` : ''}`;
       go.disabled = !r.total;
     }).catch(err => toast(err.message, 'error'));
     f.onsubmit = async e => {

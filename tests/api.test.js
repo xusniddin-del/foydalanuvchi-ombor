@@ -437,10 +437,13 @@ t('warmup fills public cache', !!g.cache.get('pub:n') && !!g.cache.get('set:n'))
   const cr = A({ action: 'a.sms.campaign', audience: 'list', phones: cph, skipUsers: true, text: ctext });
   const cq = g.sheets.SmsQueue.data.filter(r => r && r[4] === 'campaign');
   t('campaign: queued with names', cr.queued === 2 && cq.length === 2 && cq.some(r => /alaykum, Malika!/.test(r[6])) && cq.every(r => /^Vector/.test(r[6])));
-  t('campaign: same week not repeated', A({ action: 'a.sms.campaign', audience: 'list', phones: cph, text: ctext, dry: true }).recent === 2);
+  t('campaign: same text same week not repeated', A({ action: 'a.sms.campaign', audience: 'list', phones: cph, text: ctext, dry: true }).recent === 2);
   const cpull = call({ action: 'smsPull', dt: pr.dt });
   const cids = new Set(cq.map(r => r[0])), seq = cpull.items.map(it => cids.has(it.id));
   t('campaign: lowest priority in pull', seq.indexOf(true) < 0 || seq.slice(seq.indexOf(true)).every(Boolean));
+  t('campaign: other text to same people allowed', A({ action: 'a.sms.campaign', audience: 'list', phones: cph, text: '8-dekabr Konstitutsiya kuni muborak, {ism}!', dry: true }).recent === 0);
+  t('campaign: all audience', A({ action: 'a.sms.campaign', audience: 'all', text: 'Bayram muborak, {ism}!', dry: true }).total > 0);
+  t('campaign: active audience', A({ action: 'a.sms.campaign', audience: 'active', text: 'Bayram muborak, {ism}!', dry: true }).ok);
   t('campaign: lapsed audience works', A({ action: 'a.sms.campaign', audience: 'lapsed', text: ctext, dry: true }).ok);
   // telefonni uzish
   t('sms: unpair cancels queue', A({ action: 'a.sms.unpair' }).ok && call({ action: 'smsPull', dt: pr.dt }).error === 'DEVICE' && !A({ action: 'a.sms' }).items.some(i => i.status === 'queued'));
