@@ -2288,7 +2288,8 @@ function smsSafe(fn) { try { return fn(); } catch (e) { console.error('SMS', e);
 
 /** 10 daqiqada javob kelmagan 'sending' — qaytadan navbatga (3 urinishdan keyin 'failed'). Lock ichida. */
 function smsRequeue() {
-  var lim = Date.now() - 10 * 60000;
+  // telefon olib, 5 daqiqada «yuborildi» demasa — javob yo'lda yo'qolgan (sekin internet / server band). Qayta navbatga.
+  var lim = Date.now() - 5 * 60000;
   rows('SmsQueue').forEach(function (q) {
     if (q.status !== 'sending' || num(q.pickedAt) > lim) return;
     if (num(q.attempts) >= 3) { q.status = 'failed'; q.error = q.error || 'Telefon javob bermadi'; q.text = smsMask(q.text); }
