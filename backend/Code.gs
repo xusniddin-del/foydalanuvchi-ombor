@@ -2406,8 +2406,18 @@ function aSmsSend(req) {
  * audience: 'list' — kiritilgan raqamlar ("901234567 Ism" har qatorda yoki vergul bilan), 'lapsed' — obunasi tugaganlar, 'nopay' — hech to'lamaganlar.
  * Matnda {ism} — ism bilan almashtiriladi. dry: true — faqat hisoblaydi. Navbatga eng past ustuvorlikda tushadi va kunlik chegara bo'yicha bir necha kunda ketadi.
  */
+/** SMS uchun oddiy lotinchaga: ö→o', ş→sh, ç→ch, ğ→g', ’ʻ→', emoji olib tashlanadi.
+ * Shunda SMS 160 belgigacha 1 ta bo'ladi (aks holda 70 tadan bo'linib, 2–3 baravar qimmat). Kirill harflariga tegmaydi. */
+function smsPlain(t) {
+  return String(t || '')
+    .replace(/[‘’ʻʼ`´]/g, "'").replace(/[«»“”„]/g, '"').replace(/[—–−]/g, '-').replace(/…/g, '...').replace(/ /g, ' ')
+    .replace(/Ö/g, "O'").replace(/ö/g, "o'").replace(/Ğ/g, "G'").replace(/ğ/g, "g'")
+    .replace(/Ş(?=[a-zö-ÿ])/g, 'Sh').replace(/Ş/g, 'SH').replace(/ş/g, 'sh').replace(/Ç(?=[a-zö-ÿ])/g, 'Ch').replace(/Ç/g, 'CH').replace(/ç/g, 'ch')
+    .replace(/\p{Extended_Pictographic}|[️‍⃣]|[\u{1F1E6}-\u{1F1FF}]/gu, '')
+    .replace(/[ \t]+$/gm, '').replace(/^[ \t]+/gm, '').replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+}
 function aSmsCampaign(req) {
-  var text = clip(req.text, 900).trim();
+  var text = smsPlain(clip(req.text, 900));
   if (text.length < 10) fail("Xabar matnini yozing.");
   var aud = String(req.audience || 'list'), c = smsCfg();
   if (!req.dry && c.off) fail("Avto-SMS o'chirilgan. Avval yoqing.");

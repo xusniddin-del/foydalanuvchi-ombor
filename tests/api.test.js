@@ -442,6 +442,7 @@ t('warmup fills public cache', !!g.cache.get('pub:n') && !!g.cache.get('set:n'))
   const cids = new Set(cq.map(r => r[0])), seq = cpull.items.map(it => cids.has(it.id));
   t('campaign: lowest priority in pull', seq.indexOf(true) < 0 || seq.slice(seq.indexOf(true)).every(Boolean));
   t('campaign: other text to same people allowed', A({ action: 'a.sms.campaign', audience: 'list', phones: cph, text: '8-dekabr Konstitutsiya kuni muborak, {ism}!', dry: true }).recent === 0);
+  { const d = A({ action: 'a.sms.campaign', audience: 'list', phones: '901999001 Ali', text: "Bayram muborak bölsin, {ism}! 🎉 Vector ta’lim — tinçlik", dry: true }); t('campaign: emoji/ö/ç made GSM', d.gsm && d.parts === 1); }
   t('campaign: all audience', A({ action: 'a.sms.campaign', audience: 'all', text: 'Bayram muborak, {ism}!', dry: true }).total > 0);
   t('campaign: active audience', A({ action: 'a.sms.campaign', audience: 'active', text: 'Bayram muborak, {ism}!', dry: true }).ok);
   t('campaign: lapsed audience works', A({ action: 'a.sms.campaign', audience: 'lapsed', text: ctext, dry: true }).ok);
