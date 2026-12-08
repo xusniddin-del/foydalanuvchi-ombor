@@ -1070,9 +1070,16 @@
     const f = m.el.querySelector('#cmf'), cnt = m.el.querySelector('#cmc'), out = m.el.querySelector('#cmR'), go = m.el.querySelector('#cmGo');
     f.text.value = CAMP_TXT;
     const body = () => ({ audience: f.audience.value, phones: f.phones.value, skipUsers: f.skip.checked, text: f.text.value });
+    // SMS uchun oddiy lotinchaga (backenddagi smsPlain bilan bir xil)
+    const plain = t => String(t || '').replace(/[‘’ʻʼ`´]/g, "'").replace(/[«»“”„]/g, '"').replace(/[—–−]/g, '-').replace(/…/g, '...').replace(/ /g, ' ')
+      .replace(/Ö/g, "O'").replace(/ö/g, "o'").replace(/Ğ/g, "G'").replace(/ğ/g, "g'").replace(/Ş(?=[a-zö-ÿ])/g, 'Sh').replace(/Ş/g, 'SH').replace(/ş/g, 'sh').replace(/Ç(?=[a-zö-ÿ])/g, 'Ch').replace(/Ç/g, 'CH').replace(/ç/g, 'ch')
+      .replace(/\p{Extended_Pictographic}|[️‍⃣]|[\u{1F1E6}-\u{1F1FF}]/gu, '').replace(/[ \t]+$/gm, '').replace(/^[ \t]+/gm, '').replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
     const upd = () => {
-      const t = 'Vector\n\n' + f.text.value.replace(/\{ism\}/gi, 'Aziz'), uni = /[^\n\r\x20-\x7E]/.test(t), n = t.length <= (uni ? 70 : 160) ? 1 : Math.ceil(t.length / (uni ? 67 : 153));
-      cnt.innerHTML = `${t.length} belgi · <b>${n} ta SMS</b> har bir raqamga${uni ? ' · <span style="color:var(--red)">ö, ş, ʻ kabi harflar bor — SMS 2 baravar qisqaradi</span>' : ''}`;
+      const fixed = plain(f.text.value), t = 'Vector\n\n' + fixed.replace(/\{ism\}/gi, 'Aziz'), uni = /[^\n\r\x20-\x7E]/.test(t), n = t.length <= (uni ? 70 : 160) ? 1 : Math.ceil(t.length / (uni ? 67 : 153));
+      const ch = fixed !== f.text.value.trim();
+      cnt.innerHTML = `${t.length} belgi · <b>${n} ta SMS</b> har bir raqamga${uni ? ' · <span style="color:var(--red)">kirill yoki maxsus belgilar bor — SMS 2 baravar qisqaradi</span>' : ''}${n > 1 ? ' · <span style="color:var(--orange,#FF8A00)">1 ta SMS uchun matnni ' + (t.length - 160) + ' belgiga qisqartiring</span>' : ''}`
+        + (ch ? `<br><span style="color:var(--green)">✓ Emoji, ö, ş, ç, ʻ avtomatik oddiy lotinchaga o'giriladi</span> <a href="#" id="cmFix" style="color:var(--blue)">Ko'rish</a>` : '');
+      const fx = m.el.querySelector('#cmFix'); if (fx) fx.onclick = e => { e.preventDefault(); f.text.value = fixed; upd(); };
       go.disabled = true;
     };
     const aud = () => { const l = f.audience.value === 'list'; m.el.querySelector('#cmL').hidden = !l; m.el.querySelector('#cmS').hidden = !l; upd(); };
